@@ -1,30 +1,37 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:adopals/main.dart';
+import 'package:adopals/theme_service.dart';
+import 'package:adopals/theme_service_provider.dart';
+
+// Smoke test: the app starts on the onboarding screen with the theme from its
+// provider. No Firebase is needed: main() sets that up before runApp, and the
+// first screen does not use it.
+Widget buildApp(ThemeService themeService) =>
+    ThemeServiceProvider(themeService: themeService, child: const MyApp());
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('app starts on the onboarding screen with the default theme', (tester) async {
+    final themeService = ThemeService();
+    await tester.pumpWidget(buildApp(themeService));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Welcome to AdoPals!'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+    expect(find.text('Browse pets as guest'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.title, 'Adopals');
+    expect(app.theme?.primaryColor, themeService.themeData.primaryColor);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('Next moves to the second onboarding page', (tester) async {
+    await tester.pumpWidget(buildApp(ThemeService()));
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Adopt a Pet'), findsOneWidget);
+    expect(find.text('Previous'), findsOneWidget);
   });
 }
