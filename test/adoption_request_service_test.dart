@@ -155,4 +155,14 @@ void main() {
       );
     });
   });
+
+  test('marking a pet as pending sends exactly the fields the Firestore rules allow', () {
+    expect(buildPetPendingUpdate(orderDocId: 'order1', requestDocId: 'request1', timestamp: 'TS'), {
+      'availabilityStatus': 'Pending Adoption',
+      'saleOrAdoptionStatus': 'Under Review',
+      'lastUpdatedAt': 'TS',
+      'pendingAdoptionOrderId': 'order1',
+      'pendingAdoptionRequestId': 'request1',
+    });
+  });
 }
