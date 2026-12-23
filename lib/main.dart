@@ -17,7 +17,12 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   final themeService = ThemeService();
-  await themeService.loadThemeFromDB();
+  try {
+    await themeService.loadThemeFromDB().timeout(const Duration(seconds: 5));
+  } catch (e) {
+    // Offline or a slow network: start with the default theme instead of a blank screen.
+    debugPrint('Could not load the saved theme: $e');
+  }
   runApp(ThemeServiceProvider(
     themeService: themeService,
     child: const MyApp(),
