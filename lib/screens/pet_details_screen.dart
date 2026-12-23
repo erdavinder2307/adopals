@@ -12,7 +12,8 @@ import '../screens/buyer_dashboard_screen.dart';
 class PetDetailsScreen extends StatefulWidget {
   final PetModel pet;
   final String? userId;
-  const PetDetailsScreen({Key? key, required this.pet, this.userId}) : super(key: key);
+  final bool isFavorite;
+  const PetDetailsScreen({Key? key, required this.pet, this.userId, this.isFavorite = false}) : super(key: key);
 
   @override
   State<PetDetailsScreen> createState() => _PetDetailsScreenState();
@@ -23,7 +24,8 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
   bool _requestSent = false;
   bool _checkingRequest = false;
   bool _sendingRequest = false;
-  bool _isFavorite = false;
+  late bool _isFavorite = widget.isFavorite;
+  bool _savingFavorite = false;
   bool _isZoomModalOpen = false;
   int _currentIndex = 0;
   String? _zoomPhoto;
@@ -170,23 +172,35 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
     );
   }
 
-  Future<void> _addToFavorites() async {
+  /// Saves the pet, or removes it when it is already saved.
+  Future<void> _toggleFavorite() async {
     if (!requireSignIn(context, message: 'Sign in to save pets for home.')) return;
+    final messenger = ScaffoldMessenger.of(context);
     final userId = FirebaseAuth.instance.currentUser!.uid;
-    final favRef = FirebaseFirestore.instance.collection('favorites');
-    final snapshot = await favRef.where('userId', isEqualTo: userId).where('petId', isEqualTo: widget.pet.id).get();
-    if (snapshot.docs.isEmpty) {
-      await favRef.add({'userId': userId, 'petId': widget.pet.id});
-      setState(() {
-        _isFavorite = true;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Pet added to favorites')),
+    final save = !_isFavorite;
+    setState(() => _savingFavorite = true);
+    try {
+      final favorites = FirebaseFirestore.instance.collection('favorites');
+      final existing =
+          await favorites.where('userId', isEqualTo: userId).where('petId', isEqualTo: widget.pet.id).get();
+      if (save && existing.docs.isEmpty) {
+        await favorites.add({'userId': userId, 'petId': widget.pet.id});
+      } else if (!save) {
+        for (final doc in existing.docs) {
+          await doc.reference.delete();
+        }
+      }
+      if (mounted) setState(() => _isFavorite = save);
+      messenger.showSnackBar(
+        SnackBar(content: Text(save ? 'Pet added to favorites' : 'Pet removed from favorites')),
       );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Pet is already in your favorites')),
+    } catch (e) {
+      debugPrint('Could not change the favorite: $e');
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not save your change. Please try again.')),
       );
+    } finally {
+      if (mounted) setState(() => _savingFavorite = false);
     }
   }
 
@@ -430,18 +444,19 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              Row(
+              Wrap(
+                spacing: 16,
+                runSpacing: 8,
                 children: [
                   _buildRequestButton(),
-                  const SizedBox(width: 16),
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Theme.of(context).colorScheme.primary,
                       side: BorderSide(color: Theme.of(context).colorScheme.primary),
                       backgroundColor: Theme.of(context).colorScheme.surface,
                     ),
-                    onPressed: _addToFavorites,
-                    child: Text(_isFavorite ? 'Saved' : 'Save for Home'),
+                    onPressed: _savingFavorite ? null : _toggleFavorite,
+                    child: Text(_isFavorite ? 'Remove from saved' : 'Save for Home'),
                   ),
                 ],
               ),
