@@ -11,10 +11,9 @@ fvm flutter build apk --release      # Flutter 3.44.6, the .fvmrc pin
 # -> build/app/outputs/flutter-apk/app-release.apk
 ```
 
-- Flutter 3.44.6 needs Gradle ≥ 8.7, so this branch moves the Android toolchain to Gradle 8.12, Android Gradle
-  Plugin 8.7.3 and Kotlin 2.2.20, and keeps the two flags its migrator adds to `android/gradle.properties`
-  (`android.builtInKotlin=false`, `android.newDsl=false`). Flutter warns that Gradle 8.14 / AGP 8.11.1 will be the
-  minimum soon; the build works today.
+- Android toolchain: Gradle 8.14, Android Gradle Plugin 8.11.1, Kotlin 2.2.20. The locked AndroidX libraries need
+  plugin 8.9.1 or newer, and Flutter 3.44.6 asks for 8.11.1. Build with Java 17. Two flags from Flutter's migrator stay
+  in `android/gradle.properties` (`android.builtInKotlin=false`, `android.newDsl=false`).
 - The app name on the launcher is now "Adopals" (was "adopals").
 
 ### Signing
