@@ -186,9 +186,14 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
   }
 
   Future<void> _deleteUserData(String uid) async {
-    // Photos first: their links are in the user document, and the storage rules need the signed-in user.
-    final user = await FirebaseFirestore.instance.collection('users').doc(uid).get();
-    await deletePhotos(profilePhotoUrls(user.data()), (url) => FirebaseStorage.instance.refFromURL(url).delete());
+    // Photos first: their links are in the records, and the storage rules look up who a pet belongs to.
+    final db = FirebaseFirestore.instance;
+    final user = await db.collection('users').doc(uid).get();
+    final pets = await db.collection('pets').where('createdBy', isEqualTo: uid).get();
+    await deletePhotos(
+      {...profilePhotoUrls(user.data()), for (final pet in pets.docs) ...listingPhotoUrls(pet.data())},
+      (url) => FirebaseStorage.instance.refFromURL(url).delete(),
+    );
     await deleteUserRecords(uid);
   }
 

@@ -62,6 +62,11 @@ void main() {
     expect(deleted, ['b', 'c']);
   });
 
+  test('the photos of a listing are found, whatever else the lists hold', () {
+    expect(listingPhotoUrls({'photos': ['a', '', null], 'thumbnails': ['b', 'a']}), {'a', 'b'});
+    expect(listingPhotoUrls({'photos': 'not a list'}), isEmpty);
+  });
+
   test("a pet giver's listings are deleted by their owner field", () {
     expect(userRecordCollections['pets'], 'createdBy');
   });

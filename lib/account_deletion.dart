@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart';
 /// removed by the server, so the text says how to ask for that.
 const String accountDeletionText =
     'This permanently deletes your account, profile, saved addresses, favorites and the pets you listed. This cannot be undone. '
-    'Adoption requests, chat messages, notifications, reviews and feedback stay. To have them removed too, '
+    'Adoption requests, chat messages, notifications, reviews, feedback and '
+    'documents added to a listing stay. To have them removed too, '
     'write to admin@solidevelectrosoft.com.';
 
 /// Collections with one document per record that the user may delete, and the field that holds the user's id.
@@ -51,6 +52,12 @@ Set<String> profilePhotoUrls(Map<String, dynamic>? user) => {
         'sellerImage', 'sellerImageThumbnail', 'sellerCoverImage',
       ])
         if (user?[field] case final String url when url.isNotEmpty) url,
+    };
+
+/// The photo links in a `pets` document.
+Set<String> listingPhotoUrls(Map<String, dynamic> pet) => {
+      for (final field in const ['photos', 'thumbnails'])
+        if (pet[field] case final List<dynamic> urls) ...urls.whereType<String>().where((url) => url.isNotEmpty),
     };
 
 /// Deletes each photo. One that fails is logged and does not keep the account.
