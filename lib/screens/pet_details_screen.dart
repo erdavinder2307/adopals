@@ -288,22 +288,19 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
             Text(statusLabel, style: TextStyle(fontWeight: FontWeight.bold, color: secondaryColor)),
             const SizedBox(width: 10),
             Text(
-              fee.isFree ? 'Free' : '₹${fee.totalFee.toStringAsFixed(0)}',
+              fee.giverTotal == 0 ? 'Free' : '₹${fee.giverTotal.toStringAsFixed(0)}',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryColor),
             ),
           ],
         ),
-        if (!fee.isFree) ...[
+        if (fee.giverTotal > 0) ...[
           const SizedBox(height: 8),
           Text('Adoption Fee Breakdown', style: TextStyle(fontWeight: FontWeight.bold, color: primaryColor)),
           const SizedBox(height: 4),
-          if (fee.careRecoveryFee > 0) Text('Care & Recovery Fee: ₹${fee.careRecoveryFee.toStringAsFixed(0)}'),
-          if ((fee.vaccinationFee ?? 0) > 0) Text('Vaccination Fee: ₹${fee.vaccinationFee!.toStringAsFixed(0)}'),
-          if ((fee.microchipFee ?? 0) > 0) Text('Microchip Fee: ₹${fee.microchipFee!.toStringAsFixed(0)}'),
-          if ((fee.otherFee ?? 0) > 0) Text('Other Fee: ₹${fee.otherFee!.toStringAsFixed(0)}'),
-          if ((fee.platformFee ?? 0) > 0) Text('Platform Fee: ₹${fee.platformFee!.toStringAsFixed(0)}'),
+          for (final cost in fee.giverCosts.entries)
+            if (cost.value > 0) Text('${cost.key}: ₹${cost.value.toStringAsFixed(0)}'),
           const SizedBox(height: 4),
-          Text('Total Fee: ₹${fee.totalFee.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text('Total Fee: ₹${fee.giverTotal.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold)),
         ],
       ],
     );
