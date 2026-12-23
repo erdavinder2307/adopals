@@ -20,27 +20,30 @@ fvm flutter build apk --release      # Flutter 3.44.6, the .fvmrc pin
 ### Signing
 
 `android/app/build.gradle` reads `android/key.properties` (keyAlias, keyPassword, storeFile, storePassword; ignored by
-git). **Adopals has no release keystore yet.** Without `key.properties` the release build falls back to the debug key:
-it builds, but that APK must not be uploaded (a Galaxy Store app can never change its signing key later). Create the
-keystore once, back it up with its password, and keep both outside git:
+git). The release keystore exists since
+9 November 2026 (alias `adopals`) and is kept outside git. Without `key.properties` the release build falls back to the debug key:
+it builds, but that APK must not be uploaded (a Galaxy Store app can never change its signing key later).
 
-```bash
-keytool -genkey -v -keystore adopals-release.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
-```
+Name the file for the store without dots or spaces: `adopals-build<N>.apk`. Samsung refuses other names.
 
 Check the signer before uploading: `apksigner verify --print-certs app-release.apk` must not show `CN=Android Debug`.
 
-### Google sign-in on Android
+### Firebase project
 
-Google sign-in on Android only works when the SHA-1 of the signing key is registered for the Android app
-`com.solidevelectrosoft.adopals` in Firebase, and `android/app/google-services.json` is downloaded again afterwards
-(today it has no Android OAuth client for this package). Do this right after creating the release keystore:
+| Build | File | Project |
+|---|---|---|
+| debug, profile | `android/app/google-services.json` | `animalpedia-4f75b` (test) |
+| release | `android/app/src/release/google-services.json` | `adopals-prod` (production, same as the iPhone app) |
 
-```bash
-keytool -list -v -keystore adopals-release.jks -alias upload | grep SHA1
-```
+The release file does not exist until the Android app is registered in `adopals-prod`. A signed release build
+stops with a message while it is missing, so a store build can never use the test project.
 
-Email sign-in does not depend on it. Sign in with Apple is shown on iOS only.
+1. In the Firebase console, project `adopals-prod`: add an Android app, package `com.solidevelectrosoft.adopals`.
+2. Add the SHA-1 of the release key to it (Google sign-in fails without it):
+   `keytool -list -v -keystore <adopals-release.jks> -alias adopals | grep SHA1`
+3. Get the file: `firebase apps:sdkconfig ANDROID <app id> --project adopals-prod --out android/app/src/release/google-services.json`
+
+Email sign-in does not depend on the SHA-1. Sign in with Apple is shown on iOS only.
 
 ## Version and SDK
 
