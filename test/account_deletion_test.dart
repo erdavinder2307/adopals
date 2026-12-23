@@ -38,6 +38,34 @@ void main() {
     expect(steps, ['records']);
   });
 
+  test('Apple is used to sign in again whenever it is linked and offered', () {
+    expect(reauthProvider(['google.com', 'apple.com'], canUseApple: true), 'apple.com');
+    expect(reauthProvider(['apple.com', 'google.com'], canUseApple: false), 'google.com');
+    expect(reauthProvider(['google.com'], canUseApple: true), 'google.com');
+    expect(reauthProvider([], canUseApple: true), 'password');
+  });
+
+  test('all profile photos are deleted, and one that fails does not stop the others', () async {
+    final urls = profilePhotoUrls({
+      'name': 'Example',
+      'buyerImage': 'a', 'buyerImageThumbnail': 'b', 'buyerCoverImage': '',
+      'sellerImage': 'a', 'sellerImageThumbnail': null, 'sellerCoverImage': 'c',
+    });
+    expect(urls, ['a', 'b', 'c']);
+    expect(profilePhotoUrls(null), isEmpty);
+
+    final deleted = <String>[];
+    await deletePhotos(urls, (url) async {
+      if (url == 'a') throw StateError('refused');
+      deleted.add(url);
+    });
+    expect(deleted, ['b', 'c']);
+  });
+
+  test("a pet giver's listings are deleted by their owner field", () {
+    expect(userRecordCollections['pets'], 'createdBy');
+  });
+
   test('the user document is deleted after the other records', () {
     expect(userDocumentCollections.last, 'users');
   });

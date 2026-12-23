@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:convert';
 import 'dart:math';
 
@@ -153,7 +154,10 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
 
   Future<AuthCredential?> _getReauthCredential(User user) async {
     _appleAuthorizationCode = null;
-    final providerId = user.providerData.isNotEmpty ? user.providerData.first.providerId : 'password';
+    final providerId = reauthProvider(
+      user.providerData.map((p) => p.providerId),
+      canUseApple: Platform.isIOS, // as on the sign-in screen
+    );
     switch (providerId) {
       case 'google.com':
         final googleUser = await GoogleSignIn().signIn();
@@ -182,15 +186,9 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
   }
 
   Future<void> _deleteUserData(String uid) async {
-    // Images first: the storage rules need the signed-in user, and a failure is safe to ignore.
-    for (final imageUrl in [_profileImage, _coverImage]) {
-      if (imageUrl == null || imageUrl.isEmpty) continue;
-      try {
-        await FirebaseStorage.instance.refFromURL(imageUrl).delete();
-      } catch (_) {
-        // Image may not be Storage-hosted or may already be gone; safe to ignore.
-      }
-    }
+    // Photos first: their links are in the user document, and the storage rules need the signed-in user.
+    final user = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+    await deletePhotos(profilePhotoUrls(user.data()), (url) => FirebaseStorage.instance.refFromURL(url).delete());
     await deleteUserRecords(uid);
   }
 
