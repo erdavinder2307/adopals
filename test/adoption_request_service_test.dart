@@ -74,7 +74,7 @@ void main() {
 
     test('uses the adoption fee total when the pet has one', () {
       final p = buildAdoptionOrderPayload(
-        pet: _pet(price: 10, fee: AdoptionFeeBreakdown(careRecoveryFee: 500, totalFee: 800, isFree: false)),
+        pet: _pet(price: 10, fee: AdoptionFeeBreakdown(careRecoveryFee: 500, platformFee: 50, totalFee: 550, isFree: false)),
         giverId: 'g',
         giverName: 'G',
         applicantId: 'u',
@@ -84,7 +84,7 @@ void main() {
         orderId: 'o',
         createdAt: 'TS',
       );
-      expect(p['totalAmount'], 800);
+      expect(p['totalAmount'], 500);
       expect(p['applicantName'], '');
       expect(p['applicantEmail'], '');
     });

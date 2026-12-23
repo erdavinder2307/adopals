@@ -19,6 +19,16 @@ class AdoptionFeeBreakdown {
     required this.isFree,
   });
 
+  /// What the adopter pays: the giver's own costs. Adopals takes no platform fee, but older listings still
+  /// hold one inside totalFee. Same rule as the website (adoptionFeeTotal in pets-model.ts).
+  double get giverTotal {
+    if (isFree) return 0;
+    final costs = careRecoveryFee + (vaccinationFee ?? 0) + (microchipFee ?? 0) + (otherFee ?? 0);
+    if (costs > 0) return (costs * 100).round() / 100;
+    final rest = totalFee - (platformFee ?? 0);
+    return rest > 0 ? rest : 0;
+  }
+
   factory AdoptionFeeBreakdown.fromMap(Map<String, dynamic> data) {
     double? toDouble(dynamic v) => v == null ? null : (v is num ? v.toDouble() : double.tryParse(v.toString()));
     return AdoptionFeeBreakdown(

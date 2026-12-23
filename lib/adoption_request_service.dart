@@ -51,7 +51,7 @@ String normalizeAdoptionMessage(String message) {
       : trimmed;
 }
 
-double _feeFor(PetModel pet) => pet.adoptionFee?.totalFee ?? pet.price;
+double _feeFor(PetModel pet) => pet.adoptionFee?.giverTotal ?? pet.price;
 
 /// Builds the `adoptionOrders/{id}` document (web OrderModel shape).
 /// [createdAt] is `FieldValue.serverTimestamp()` in the app; tests pass a fixed value.
