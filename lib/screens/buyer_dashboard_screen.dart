@@ -9,6 +9,7 @@ import '../../theme_service_provider.dart';
 import '../block_service.dart';
 import '../models/pet_model.dart';
 import '../auth_guard.dart';
+import '../update_notice.dart';
 
 class BuyerDashboardScreen extends StatefulWidget {
   const BuyerDashboardScreen({super.key});
@@ -191,6 +192,20 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final screen = _buildScreen(context);
+    // Its own Builder: the route changes on every push and pop, and only the
+    // notice should rebuild then, not the pet list.
+    return Builder(
+      builder: (context) => UpdateNotice(
+        appName: 'Adopals',
+        // Never over a pet page, a menu or a dialog: only while the list is in front.
+        active: ModalRoute.isCurrentOf(context) ?? true,
+        child: screen,
+      ),
+    );
+  }
+
+  Widget _buildScreen(BuildContext context) {
     return DefaultTabController(
       length: 3,
       initialIndex: _selectedTabIndex,
