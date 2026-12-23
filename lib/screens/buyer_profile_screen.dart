@@ -24,9 +24,7 @@ class BuyerProfileScreen extends StatefulWidget {
 
 class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
   final _aboutFormKey = GlobalKey<FormState>();
-  final _prefFormKey = GlobalKey<FormState>();
   bool _aboutEditMode = false;
-  bool _prefEditMode = false;
   String? _userId;
   String? _userName;
   String? _userEmail;
@@ -34,11 +32,6 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
   String? _userAddress;
   String? _profileImage;
   String? _coverImage;
-  List<String> _categoriesPref = [];
-  List<String> _breedsPref = [];
-  List<String> _gendersPref = [];
-  double _minAge = 0;
-  double _maxAge = 100;
   late ThemeService _themeService;
   bool _themeServiceInitialized = false;
 
@@ -74,21 +67,12 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
         _userAddress = data?['address'] ?? '';
         _profileImage = data?['buyerImage'];
         _coverImage = data?['buyerCoverImage'];
-        _categoriesPref = (data?['categoriesPref'] as List?)?.map((e) => e['name'].toString()).toList() ?? [];
-        _breedsPref = (data?['breedsPref'] as List?)?.map((e) => e['name'].toString()).toList() ?? [];
-        _gendersPref = (data?['gendersPref'] as List?)?.map((e) => e.toString()).toList() ?? [];
-        _minAge = (data?['ageRange']?['minAge'] ?? 0).toDouble();
-        _maxAge = (data?['ageRange']?['maxAge'] ?? 100).toDouble();
       });
     }
   }
 
   void _toggleAboutEditMode() {
     setState(() => _aboutEditMode = !_aboutEditMode);
-  }
-
-  void _togglePrefEditMode() {
-    setState(() => _prefEditMode = !_prefEditMode);
   }
 
   void _saveAboutInfo() async {
@@ -101,19 +85,6 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
         'address': _userAddress,
       }, SetOptions(merge: true));
       setState(() => _aboutEditMode = false);
-    }
-  }
-
-  void _savePrefInfo() async {
-    if (_prefFormKey.currentState?.validate() ?? false) {
-      _prefFormKey.currentState?.save();
-      await FirebaseFirestore.instance.collection('users').doc(_userId).set({
-        'categoriesPref': _categoriesPref.map((e) => {'name': e}).toList(),
-        'breedsPref': _breedsPref.map((e) => {'name': e}).toList(),
-        'gendersPref': _gendersPref,
-        'ageRange': {'minAge': _minAge, 'maxAge': _maxAge},
-      }, SetOptions(merge: true));
-      setState(() => _prefEditMode = false);
     }
   }
 
@@ -347,15 +318,13 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
                                       ),
                                       TextFormField(
                                         initialValue: _userPhone,
-                                        decoration: const InputDecoration(labelText: 'Phone'),
+                                        decoration: const InputDecoration(labelText: 'Phone (optional)'),
                                         onSaved: (v) => _userPhone = v,
-                                        validator: (v) => v == null || v.isEmpty ? 'Required' : null,
                                       ),
                                       TextFormField(
                                         initialValue: _userAddress,
-                                        decoration: const InputDecoration(labelText: 'Address'),
+                                        decoration: const InputDecoration(labelText: 'Address (optional)'),
                                         onSaved: (v) => _userAddress = v,
-                                        validator: (v) => v == null || v.isEmpty ? 'Required' : null,
                                       ),
                                       const SizedBox(height: 8),
                                       ElevatedButton(
@@ -383,173 +352,7 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Preferences Section
-                  Card(
-                    color: Theme.of(context).colorScheme.surface,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Form(
-                        key: _prefFormKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text('Pet Preferences', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Theme.of(context).colorScheme.primary)),
-                                IconButton(
-                                  icon: const Icon(Icons.edit),
-                                  color: Theme.of(context).colorScheme.primary,
-                                  onPressed: _togglePrefEditMode,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            _prefEditMode
-                                ? Column(
-                                    children: [
-                                      // Multi-select for categories
-                                      DropdownButtonFormField<String>(
-                                        isExpanded: true,
-                                        value: null,
-                                        items: [
-                                          ...['Dog', 'Cat', 'Bird', 'Rabbit', 'Other'] // Example categories
-                                              .map((cat) => DropdownMenuItem(
-                                                    value: cat,
-                                                    child: Row(
-                                                      children: [
-                                                        Checkbox(
-                                                          value: _categoriesPref.contains(cat),
-                                                          onChanged: (checked) {
-                                                            setState(() {
-                                                              if (checked == true) {
-                                                                if (!_categoriesPref.contains(cat)) _categoriesPref.add(cat);
-                                                              } else {
-                                                                _categoriesPref.remove(cat);
-                                                              }
-                                                            });
-                                                          },
-                                                        ),
-                                                        Text(cat),
-                                                      ],
-                                                    ),
-                                                  ))
-                                        ],
-                                        onChanged: (_) {},
-                                        decoration: const InputDecoration(labelText: 'Categories'),
-                                        selectedItemBuilder: (context) => _categoriesPref.map((e) => Text(e)).toList(),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      // Multi-select for breeds
-                                      DropdownButtonFormField<String>(
-                                        isExpanded: true,
-                                        value: null,
-                                        items: [
-                                          ...['Labrador', 'Persian', 'Parrot', 'Lionhead', 'Other'] // Example breeds
-                                              .map((breed) => DropdownMenuItem(
-                                                    value: breed,
-                                                    child: Row(
-                                                      children: [
-                                                        Checkbox(
-                                                          value: _breedsPref.contains(breed),
-                                                          onChanged: (checked) {
-                                                            setState(() {
-                                                              if (checked == true) {
-                                                                if (!_breedsPref.contains(breed)) _breedsPref.add(breed);
-                                                              } else {
-                                                                _breedsPref.remove(breed);
-                                                              }
-                                                            });
-                                                          },
-                                                        ),
-                                                        Text(breed),
-                                                      ],
-                                                    ),
-                                                  ))
-                                        ],
-                                        onChanged: (_) {},
-                                        decoration: const InputDecoration(labelText: 'Breeds'),
-                                        selectedItemBuilder: (context) => _breedsPref.map((e) => Text(e)).toList(),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      // Multi-select for genders
-                                      DropdownButtonFormField<String>(
-                                        isExpanded: true,
-                                        value: null,
-                                        items: [
-                                          ...['Male', 'Female', 'Other'] // Example genders
-                                              .map((gender) => DropdownMenuItem(
-                                                    value: gender,
-                                                    child: Row(
-                                                      children: [
-                                                        Checkbox(
-                                                          value: _gendersPref.contains(gender),
-                                                          onChanged: (checked) {
-                                                            setState(() {
-                                                              if (checked == true) {
-                                                                if (!_gendersPref.contains(gender)) _gendersPref.add(gender);
-                                                              } else {
-                                                                _gendersPref.remove(gender);
-                                                              }
-                                                            });
-                                                          },
-                                                        ),
-                                                        Text(gender),
-                                                      ],
-                                                    ),
-                                                  ))
-                                        ],
-                                        onChanged: (_) {},
-                                        decoration: const InputDecoration(labelText: 'Genders'),
-                                        selectedItemBuilder: (context) => _gendersPref.map((e) => Text(e)).toList(),
-                                      ),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: TextFormField(
-                                              initialValue: _minAge.toString(),
-                                              decoration: const InputDecoration(labelText: 'Min Age'),
-                                              keyboardType: TextInputType.number,
-                                              onSaved: (v) => _minAge = double.tryParse(v ?? '0') ?? 0,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: TextFormField(
-                                              initialValue: _maxAge.toString(),
-                                              decoration: const InputDecoration(labelText: 'Max Age'),
-                                              keyboardType: TextInputType.number,
-                                              onSaved: (v) => _maxAge = double.tryParse(v ?? '100') ?? 100,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 8),
-                                      ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Theme.of(context).colorScheme.primary,
-                                          foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                                        ),
-                                        onPressed: _savePrefInfo,
-                                        child: const Text('Save'),
-                                      ),
-                                    ],
-                                  )
-                                : Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text('Categories: ${_categoriesPref.join(', ')}'),
-                                      Text('Breeds: ${_breedsPref.join(', ')}'),
-                                      Text('Genders: ${_gendersPref.join(', ')}'),
-                                      Text('Age Range: $_minAge - $_maxAge'),
-                                    ],
-                                  ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+                  // Pet preferences are hidden: nothing in the app uses them yet (the website does).
                   Card(
                     color: Theme.of(context).colorScheme.surface,
                     child: Column(
