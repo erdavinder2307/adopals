@@ -239,7 +239,7 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Find your furry forever friend. Explore AdoPals today.', style: Theme.of(context).textTheme.titleMedium),
+                    Text('Find your furry forever friend. Explore Adopals today.', style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 16),
                     Row(
                       children: [
