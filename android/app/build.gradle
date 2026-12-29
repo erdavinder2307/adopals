@@ -62,3 +62,22 @@ android {
 flutter {
     source = "../.."
 }
+
+// A signed release build is a store build: it must use the production Firebase project. Without
+// src/release/google-services.json the plugin would silently use the test project instead.
+// The check is a task of its own without outputs, so Gradle never skips it as up to date.
+def releaseFirebaseConfig = file("src/release/google-services.json")
+def checkStoreFirebaseConfig = tasks.register("checkStoreFirebaseConfig") {
+    doLast {
+        if (!keystorePropertiesFile.exists()) return
+        def firebaseProject = releaseFirebaseConfig.exists()
+            ? new groovy.json.JsonSlurper().parse(releaseFirebaseConfig).project_info.project_id : null
+        if (firebaseProject != "adopals-prod") {
+            throw new GradleException("Store build stopped: android/app/src/release/google-services.json " +
+                "for adopals-prod is missing. See docs/galaxy-store.md.")
+        }
+    }
+}
+tasks.configureEach { task ->
+    if (task.name == "processReleaseGoogleServices") task.dependsOn(checkStoreFirebaseConfig)
+}
