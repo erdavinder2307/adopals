@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:convert';
 import 'dart:math';
 
@@ -10,6 +11,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../account_deletion.dart';
 import '../legal_links.dart';
 import 'home_screen.dart';
 import '../../theme_service.dart';
@@ -147,8 +149,15 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
     );
   }
 
+  /// Set while deleting a Sign in with Apple account; needed to revoke Apple's token.
+  String? _appleAuthorizationCode;
+
   Future<AuthCredential?> _getReauthCredential(User user) async {
-    final providerId = user.providerData.isNotEmpty ? user.providerData.first.providerId : 'password';
+    _appleAuthorizationCode = null;
+    final providerId = reauthProvider(
+      user.providerData.map((p) => p.providerId),
+      canUseApple: Platform.isIOS, // as on the sign-in screen
+    );
     switch (providerId) {
       case 'google.com':
         final googleUser = await GoogleSignIn().signIn();
@@ -162,6 +171,7 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
           scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
           nonce: nonce,
         );
+        _appleAuthorizationCode = appleCredential.authorizationCode;
         return OAuthProvider('apple.com').credential(
           idToken: appleCredential.identityToken,
           rawNonce: rawNonce,
@@ -176,25 +186,15 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
   }
 
   Future<void> _deleteUserData(String uid) async {
-    final firestore = FirebaseFirestore.instance;
-
-    final favorites = await firestore.collection('favorites').where('userId', isEqualTo: uid).get();
-    final batch = firestore.batch();
-    for (final doc in favorites.docs) {
-      batch.delete(doc.reference);
-    }
-    batch.delete(firestore.collection('carts').doc(uid));
-    batch.delete(firestore.collection('users').doc(uid));
-    await batch.commit();
-
-    for (final imageUrl in [_profileImage, _coverImage]) {
-      if (imageUrl == null || imageUrl.isEmpty) continue;
-      try {
-        await FirebaseStorage.instance.refFromURL(imageUrl).delete();
-      } catch (_) {
-        // Image may not be Storage-hosted or may already be gone; safe to ignore.
-      }
-    }
+    // Photos first: their links are in the records, and the storage rules look up who a pet belongs to.
+    final db = FirebaseFirestore.instance;
+    final user = await db.collection('users').doc(uid).get();
+    final pets = await db.collection('pets').where('createdBy', isEqualTo: uid).get();
+    await deletePhotos(
+      {...profilePhotoUrls(user.data()), for (final pet in pets.docs) ...listingPhotoUrls(pet.data())},
+      (url) => FirebaseStorage.instance.refFromURL(url).delete(),
+    );
+    await deleteUserRecords(uid);
   }
 
   Future<void> _confirmAndDeleteAccount() async {
@@ -202,9 +202,7 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete account'),
-        content: const Text(
-          'This permanently deletes your account, profile, favorites, and selected pets. This cannot be undone. Continue?',
-        ),
+        content: const Text(accountDeletionText),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
@@ -224,8 +222,12 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
       if (credential == null) return; // user cancelled reauth
       await user.reauthenticateWithCredential(credential);
 
-      await _deleteUserData(user.uid);
-      await user.delete();
+      await deleteAccount(
+        appleAuthorizationCode: _appleAuthorizationCode,
+        revokeAppleToken: FirebaseAuth.instance.revokeTokenWithAuthorizationCode,
+        deleteRecords: () => _deleteUserData(user.uid),
+        deleteSignIn: user.delete,
+      );
       await const FlutterSecureStorage().delete(key: 'email');
       await const FlutterSecureStorage().delete(key: 'password');
 
@@ -234,12 +236,21 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
         MaterialPageRoute(builder: (context) => const HomeScreen()),
         (route) => false,
       );
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code != AuthorizationErrorCode.canceled) _showDeleteError(null);
     } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? 'Could not delete account. Please try again.')),
-      );
+      _showDeleteError(e.message);
+    } catch (e) {
+      debugPrint('Could not delete account: $e');
+      _showDeleteError(null);
     }
+  }
+
+  void _showDeleteError(String? message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message ?? 'Could not delete account. Please try again.')),
+    );
   }
 
   @override
@@ -581,7 +592,7 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
                         children: [
                           Text('Danger Zone', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.red)),
                           const SizedBox(height: 8),
-                          const Text('Deleting your account removes your profile, favorites, and selected pets permanently.'),
+                          const Text(accountDeletionText),
                           const SizedBox(height: 8),
                           OutlinedButton(
                             style: OutlinedButton.styleFrom(foregroundColor: Colors.red, side: const BorderSide(color: Colors.red)),
