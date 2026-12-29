@@ -1,4 +1,27 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'pet_location.dart';
+
+/// The website stores dates as Firestore timestamps; older documents hold text.
+DateTime? _toDate(Object? value) => switch (value) {
+      Timestamp() => value.toDate(),
+      DateTime() => value,
+      String() => DateTime.tryParse(value),
+      _ => null,
+    };
+
+/// "3 years", "1 year", "5 months" or "Under 1 month"; null for a missing or future date.
+String? petAge(DateTime? dob, {DateTime? now}) {
+  if (dob == null) return null;
+  final today = now ?? DateTime.now();
+  if (dob.isAfter(today)) return null;
+  var months = (today.year - dob.year) * 12 + today.month - dob.month;
+  if (today.day < dob.day) months--;
+  if (months < 1) return 'Under 1 month';
+  if (months < 12) return months == 1 ? '1 month' : '$months months';
+  final years = months ~/ 12;
+  return years == 1 ? '1 year' : '$years years';
+}
 
 class AdoptionFeeBreakdown {
   final double careRecoveryFee;
@@ -175,22 +198,10 @@ class PetModel {
       deliveryStatus: data['deliveryStatus'],
       photos: (data['photos'] as List?)?.map((e) => e.toString()).toList(),
       thumbnails: (data['thumbnails'] as List?)?.map((e) => e.toString()).toList(),
-      createdAt: data['createdAt'] is DateTime
-          ? data['createdAt']
-          : (data['createdAt'] is String)
-              ? DateTime.tryParse(data['createdAt'])
-              : null,
-      updatedAt: data['updatedAt'] is DateTime
-          ? data['updatedAt']
-          : (data['updatedAt'] is String)
-              ? DateTime.tryParse(data['updatedAt'])
-              : null,
+      createdAt: _toDate(data['createdAt']),
+      updatedAt: _toDate(data['updatedAt']),
       isFavorite: favoritePetIds?.contains(id) ?? (data['isFavorite'] ?? false),
-      dob: data['dob'] is DateTime
-          ? data['dob']
-          : (data['dob'] is String)
-              ? DateTime.tryParse(data['dob'])
-              : null,
+      dob: _toDate(data['dob']),
       availabilityStatus: data['availabilityStatus'] ?? '',
       createdBy: data['createdBy'],
       isVerified: data['isVerified'],
@@ -258,15 +269,5 @@ class PetModel {
     return toJson();
   }
 
-  String? get age {
-    if (dob == null) return null;
-    final now = DateTime.now();
-    int years = now.year - dob!.year;
-    int months = now.month - dob!.month;
-    int days = now.day - dob!.day;
-    if (months < 0 || (months == 0 && days < 0)) {
-      years--;
-    }
-    return years >= 0 ? years.toString() : null;
-  }
+  String? get age => petAge(dob);
 }

@@ -120,6 +120,19 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
     });
   }
 
+  /// The pet page can save or remove a pet: update the hearts and the Favorites tab after coming back.
+  Future<void> _refreshFavorites() async {
+    if (!mounted || _userId == null) return;
+    try {
+      await _fetchFavoritePetIds();
+    } catch (e) {
+      debugPrint('Could not refresh favorites: $e');
+      return;
+    }
+    if (!mounted) return;
+    setState(_applyTabFilter);
+  }
+
   Future<void> _fetchRecentlyViewedPets() async {
     if (_userId == null) return;
     final recentSnapshot = await FirebaseFirestore.instance
@@ -291,20 +304,22 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
                                         title: Text(pet.name ?? ''),
                                         subtitle: Text(pet.breed ?? ''),
                                         trailing: Icon(
-                                          pet.isFavorite ? Icons.favorite : Icons.favorite_border,
-                                          color: pet.isFavorite ? Colors.red : null,
+                                          _favoritePetIds.contains(pet.id) ? Icons.favorite : Icons.favorite_border,
+                                          color: _favoritePetIds.contains(pet.id) ? Colors.red : null,
                                         ),
                                         onTap: () async {
                                           // Navigate to pet details screen
-                                          Navigator.push(
+                                          await Navigator.push(
                                             context,
                                             MaterialPageRoute(
                                               builder: (context) => PetDetailsScreen(
                                                 pet: pet,
                                                 userId: _userId,
+                                                isFavorite: _favoritePetIds.contains(pet.id),
                                               ),
                                             ),
                                           );
+                                          await _refreshFavorites();
                                         },
                                       ),
                                     );
