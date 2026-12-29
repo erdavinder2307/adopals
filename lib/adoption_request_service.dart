@@ -142,6 +142,22 @@ Map<String, dynamic> buildAdoptionRequestDetail({
   };
 }
 
+/// The change that marks a pet as pending after a request, as the website does. The Firestore rules accept
+/// exactly these fields and check that the named request is the caller's and is for this pet.
+Map<String, dynamic> buildPetPendingUpdate({
+  required String orderDocId,
+  required String requestDocId,
+  required Object timestamp,
+}) {
+  return {
+    'availabilityStatus': 'Pending Adoption',
+    'saleOrAdoptionStatus': 'Under Review',
+    'lastUpdatedAt': timestamp,
+    'pendingAdoptionOrderId': orderDocId,
+    'pendingAdoptionRequestId': requestDocId,
+  };
+}
+
 /// True when one of the adopter's `adoptionOrders` documents is still open and
 /// contains [petId] (same check as the web hasUserSubmittedRequestForPet).
 bool hasOpenRequestForPet(Iterable<Map<String, dynamic>> orders, String petId) {
@@ -179,7 +195,8 @@ class AdoptionRequestService {
   ///
   /// Not a batch: the Firestore rules check the parent order with get(), which in a batch still sees
   /// the order as missing. Like the website, a failed detail write still counts as sent, because the
-  /// giver finds the order through sellerIds.
+  /// giver finds the order through sellerIds. Marking the pet as pending comes last, needs the detail document
+  /// and never fails a request that is already sent.
   Future<String> submitRequest({
     required PetModel pet,
     required String giverId,
@@ -221,6 +238,14 @@ class AdoptionRequestService {
       );
     } catch (e) {
       debugPrint('Adoption request detail not written: $e');
+      return orderRef.id;
+    }
+    try {
+      await _db.collection('pets').doc(pet.id).update(
+            buildPetPendingUpdate(orderDocId: orderRef.id, requestDocId: requestRef.id, timestamp: now),
+          );
+    } catch (e) {
+      debugPrint('Pet not marked as pending: $e');
     }
     return orderRef.id;
   }
