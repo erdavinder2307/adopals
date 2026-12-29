@@ -436,7 +436,6 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
                   const SizedBox(width: 16),
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.primary,
                       side: BorderSide(color: Theme.of(context).colorScheme.primary),
                       backgroundColor: Theme.of(context).colorScheme.surface,
                     ),

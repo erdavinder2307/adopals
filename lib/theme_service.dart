@@ -16,7 +16,7 @@ class ThemeService extends ChangeNotifier {
   bool get isDarkTheme => _activeTheme.endsWith('-dark');
   String get activeTheme => _activeTheme;
 
-  ThemeData get themeData => _themeDataFor(_activeTheme);
+  ThemeData get themeData => themeDataFor(_activeTheme);
 
   void setActiveTheme(String theme) async {
     _activeTheme = theme;
@@ -39,7 +39,8 @@ class ThemeService extends ChangeNotifier {
     }
   }
 
-  ThemeData _themeDataFor(String theme) {
+  @visibleForTesting
+  static ThemeData themeDataFor(String theme) {
     final themeMap = themes.firstWhere((t) => t['value'] == theme.replaceAll('-dark', ''), orElse: () => themes[0]);
     final int primaryColor = themeMap['primaryColor'] as int;
     final int accentColor = themeMap['accentColor'] as int;
@@ -50,14 +51,26 @@ class ThemeService extends ChangeNotifier {
         colorScheme: ColorScheme.dark().copyWith(secondary: Color(accentColor)),
       );
     } else {
+      final textColor = _readableOnWhite(Color(primaryColor));
       return ThemeData(
         primaryColor: Color(primaryColor),
         colorScheme: ColorScheme.fromSwatch(primarySwatch: _materialColorFrom(primaryColor)).copyWith(secondary: Color(accentColor)),
+        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: textColor)),
+        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(foregroundColor: textColor)),
       );
     }
   }
 
-  MaterialColor _materialColorFrom(int color) {
+  /// Same hue, darkened until it reaches 4.5:1 on white (WCAG AA for text).
+  static Color _readableOnWhite(Color color) {
+    var hsl = HSLColor.fromColor(color);
+    while (1.05 / (hsl.toColor().computeLuminance() + 0.05) < 4.5) {
+      hsl = hsl.withLightness(hsl.lightness - 0.01);
+    }
+    return hsl.toColor();
+  }
+
+  static MaterialColor _materialColorFrom(int color) {
     final c = Color(color);
     return MaterialColor(color, <int, Color>{
       50: c.withOpacity(.1),
