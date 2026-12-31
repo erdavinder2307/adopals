@@ -15,20 +15,20 @@ class _GetStartedScreenState extends State<GetStartedScreen> {
   final List<_OnboardingPageData> _pages = [
     _OnboardingPageData(
       image: 'assets/images/logo-v10.png',
-      title: 'Welcome to AdoPals!',
-      description: 'Find your furry, feathery, or scaly friend. Discover, adopt, and connect with loving pets and responsible Pet Givers. Your new family member is just a tap away!',
+      title: 'Welcome to Adopals!',
+      description: 'Find your furry, feathery, or scaly friend. Discover pets that need a home, listed by their Pet Givers.',
       iconBg: Colors.purple,
     ),
     _OnboardingPageData(
       image: 'assets/images/get-started-2.png',
       title: 'Adopt a Pet',
-      description: 'Browse a wide variety of pets available for adoption. Save your favorites and revisit them anytime.',
+      description: 'Browse pets listed for adoption. Save your favorites and revisit them anytime.',
       iconBg: null,
     ),
     _OnboardingPageData(
       image: 'assets/images/get-started-3.png',
-      title: 'Connect & Chat',
-      description: 'Chat with Pet Givers, ask questions, and make informed decisions. Your perfect companion is waiting!',
+      title: 'Ask to Adopt',
+      description: 'Send an adoption request with a message to the Pet Giver. They contact you about the next steps.',
       iconBg: null,
     ),
   ];
