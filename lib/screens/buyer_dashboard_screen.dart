@@ -7,6 +7,7 @@ import 'common_app_bar.dart';
 import '../../theme_service.dart';
 import '../../theme_service_provider.dart';
 import '../block_service.dart';
+import '../pet_list.dart';
 import '../models/pet_model.dart';
 import '../auth_guard.dart';
 
@@ -21,7 +22,8 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
   int _selectedTabIndex = 0;
   String _searchQuery = '';
   bool _isLoading = false;
-  String _petsLabel = 'Recommended Pets...';
+  bool _loadFailed = false;
+  String _petsLabel = 'All Pets';
   List<PetModel> _pets = [];
   List<PetModel> _allPets = [];
   List<PetModel> _favoritePets = [];
@@ -72,42 +74,59 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
 
   Future<void> _initializeDashboard() async {
     setState(() => _isLoading = true);
-    await _fetchFavoritePetIds();
+    try {
+      await _fetchFavoritePetIds();
+    } catch (e) {
+      // The pet list still works without the saved pets.
+      debugPrint('Could not load favorites: $e');
+    }
     await BlockService.instance.load();
     await _fetchPets();
     //await _fetchRecentlyViewedPets();
-    setState(() => _isLoading = false);
+    if (mounted) setState(() => _isLoading = false);
   }
 
   Future<void> _fetchPets() async {
-    setState(() => _isLoading = true);
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
     try {
       if (_userId == null) {
         // Firestore rules allow /pets reads only when signed in; guests read the
         // public projection (publicPets: featured pets, safe fields only).
         final publicSnapshot = await FirebaseFirestore.instance.collection('publicPets').orderBy('createdAt', descending: true).get();
+        checkPetsLoaded(isEmpty: publicSnapshot.docs.isEmpty, isFromCache: publicSnapshot.metadata.isFromCache);
         final publicPets = publicSnapshot.docs.map((doc) => PetModel.fromPublicPet(doc.data(), doc.id)).toList();
+        if (!mounted) return;
         setState(() {
-          _allPets = publicPets;
+          _allPets = availablePets(publicPets);
           _applyTabFilter();
           _isLoading = false;
         });
         return;
       }
       final petsSnapshot = await FirebaseFirestore.instance.collection('pets').orderBy('createdAt', descending: true).get();
+      checkPetsLoaded(isEmpty: petsSnapshot.docs.isEmpty, isFromCache: petsSnapshot.metadata.isFromCache);
       final pets = petsSnapshot.docs.map((doc) {
         final data = doc.data();
         // Defensive: ensure all required fields are present and types are correct
         return PetModel.fromMap(data, doc.id, favoritePetIds: _favoritePetIds, viewerId: _userId);
       }).where((pet) => pet != null).toList();
+      if (!mounted) return;
       setState(() {
-        _allPets = filterBlockedPets(pets, BlockService.instance.blockedIds);
+        _allPets = filterBlockedPets(availablePets(pets), BlockService.instance.blockedIds);
         _applyTabFilter();
         _isLoading = false;
       });
     } catch (e, st) {
       debugPrint('Error fetching pets: $e\n$st');
-      setState(() => _isLoading = false);
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
     }
   }
 
@@ -145,12 +164,12 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
   void _onSearchChanged(String value) {
     setState(() {
       _searchQuery = value;
-      _pets = _allPets.where((pet) => (pet.name ?? '').toLowerCase().contains(_searchQuery.toLowerCase())).toList();
+      _applyTabFilter();
     });
   }
 
   void _onTabChanged(int index) {
-    if (index == 2 && _userId == null) {
+    if (index == 1 && _userId == null) {
       showSignInPrompt(context, message: 'Sign in to save and see your favorite pets.');
     }
     setState(() {
@@ -161,12 +180,9 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
 
   void _applyTabFilter() {
     if (_selectedTabIndex == 0) {
-      _petsLabel = 'Recommended Pets...';
-      _pets = _allPets;
-    } else if (_selectedTabIndex == 1) {
       _petsLabel = 'All Pets';
       _pets = _allPets;
-    } else if (_selectedTabIndex == 2) {
+    } else {
       _petsLabel = 'Favorite Pets';
       _pets = _allPets.where((p) => _favoritePetIds.contains(p.id)).toList();
     }
@@ -174,10 +190,6 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
     if (_searchQuery.isNotEmpty) {
       _pets = _pets.where((pet) => (pet.name ?? '').toLowerCase().contains(_searchQuery.toLowerCase())).toList();
     }
-  }
-
-  void _loadMorePets() {
-    // TODO: Implement pagination or load more logic
   }
 
   Future<void> _logout() async {
@@ -192,7 +204,7 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 2,
       initialIndex: _selectedTabIndex,
       child: Scaffold(
         appBar: CommonAppBar(
@@ -263,7 +275,6 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
                       unselectedLabelColor: Colors.grey,
                       indicatorColor: Colors.purple,
                       tabs: const [
-                        Tab(text: 'Recommended'),
                         Tab(text: 'All Pets'),
                         Tab(text: 'Favorites'),
                       ],
@@ -275,7 +286,15 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
                       child: _isLoading
                           ? const Center(child: CircularProgressIndicator())
                           : _pets.isEmpty
-                              ? const Center(child: Text('No records found.'))
+                              ? PetListMessage(
+                                  text: petListMessage(
+                                    loadFailed: _loadFailed,
+                                    searching: _searchQuery.isNotEmpty,
+                                    favorites: _selectedTabIndex == 1,
+                                    signedIn: _userId != null,
+                                  ),
+                                  onRetry: _loadFailed ? _initializeDashboard : null,
+                                )
                               : ListView.builder(
                                   itemCount: _pets.length,
                                   itemBuilder: (context, index) {
@@ -311,13 +330,6 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
                                   },
                                 ),
                     ),
-                    if (_pets.length < _allPets.length)
-                      Center(
-                        child: ElevatedButton(
-                          onPressed: _loadMorePets,
-                          child: const Text('Load More'),
-                        ),
-                      ),
                   ],
                 ),
               ),
