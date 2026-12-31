@@ -135,15 +135,20 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       if (result.user != null) await ensureUserDoc(result.user!);
       await _handleRememberMe();
-      // Navigate to home or main screen
+      // Firebase signs a new account in, so open the pet list like the other sign-in ways do.
+      if (mounted) Navigator.of(context).pushReplacementNamed('/dashboard');
     } on FirebaseAuthException catch (e) {
-      setState(() {
-        _errorMessage = e.message;
-      });
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.message;
+        });
+      }
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -511,9 +516,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ],
                             const SizedBox(height: 20),
-                            // Toggle sign in/up
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            // Toggle sign in/up (wraps, so "Sign Up" stays on screen with large text)
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text(_isSignUp ? "Already have an account?" : "Don't have an account?",
                                     style: const TextStyle(color: Colors.grey)),
