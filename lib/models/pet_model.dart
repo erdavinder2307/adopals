@@ -4,6 +4,11 @@ class AdoptionFeeBreakdown {
   final double careRecoveryFee;
   final double? vaccinationFee;
   final double? microchipFee;
+  final double? supportFee;
+  final double? foodAndCareFee;
+  final double? groomingFee;
+  final double? transportFee;
+  final double? paperworkFee;
   final double? otherFee;
   final double? platformFee;
   final double totalFee;
@@ -13,11 +18,39 @@ class AdoptionFeeBreakdown {
     required this.careRecoveryFee,
     this.vaccinationFee,
     this.microchipFee,
+    this.supportFee,
+    this.foodAndCareFee,
+    this.groomingFee,
+    this.transportFee,
+    this.paperworkFee,
     this.otherFee,
     this.platformFee,
     required this.totalFee,
     required this.isFree,
   });
+
+  /// The giver's own costs with the names the website shows, in its order (GIVER_FEE_FIELDS in pets-model.ts).
+  Map<String, double> get giverCosts => {
+        'Care & Recovery Fee': careRecoveryFee,
+        'Vaccination Fee': vaccinationFee ?? 0,
+        'Microchip Fee': microchipFee ?? 0,
+        'Support Fee': supportFee ?? 0,
+        'Food & Care Fee': foodAndCareFee ?? 0,
+        'Grooming Fee': groomingFee ?? 0,
+        'Transport Fee': transportFee ?? 0,
+        'Paperwork Fee': paperworkFee ?? 0,
+        'Other Fee': otherFee ?? 0,
+      };
+
+  /// What the adopter pays: the giver's own costs. Adopals takes no platform fee, but older listings still
+  /// hold one inside totalFee. Same rule as the website (adoptionFeeTotal in pets-model.ts).
+  double get giverTotal {
+    if (isFree) return 0;
+    final costs = giverCosts.values.fold<double>(0, (sum, cost) => sum + cost);
+    if (costs > 0) return (costs * 100).round() / 100;
+    final rest = totalFee - (platformFee ?? 0);
+    return rest > 0 ? rest : 0;
+  }
 
   factory AdoptionFeeBreakdown.fromMap(Map<String, dynamic> data) {
     double? toDouble(dynamic v) => v == null ? null : (v is num ? v.toDouble() : double.tryParse(v.toString()));
@@ -25,6 +58,11 @@ class AdoptionFeeBreakdown {
       careRecoveryFee: toDouble(data['careRecoveryFee']) ?? 0,
       vaccinationFee: toDouble(data['vaccinationFee']),
       microchipFee: toDouble(data['microchipFee']),
+      supportFee: toDouble(data['supportFee']),
+      foodAndCareFee: toDouble(data['foodAndCareFee']),
+      groomingFee: toDouble(data['groomingFee']),
+      transportFee: toDouble(data['transportFee']),
+      paperworkFee: toDouble(data['paperworkFee']),
       otherFee: toDouble(data['otherFee']),
       platformFee: toDouble(data['platformFee']),
       totalFee: toDouble(data['totalFee']) ?? 0,
