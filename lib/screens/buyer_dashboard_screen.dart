@@ -6,6 +6,7 @@ import 'pet_details_screen.dart'; // Import the PetDetailsScreen
 import 'common_app_bar.dart';
 import '../../theme_service.dart';
 import '../../theme_service_provider.dart';
+import '../adaptive_layout.dart';
 import '../block_service.dart';
 import '../pet_list.dart';
 import '../models/pet_model.dart';
@@ -268,29 +269,35 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        Expanded(
-                          child: TextField(
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.search),
-                              hintText: 'Search for the pets',
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(30)),
+                        Flexible(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: readableWidth),
+                            child: TextField(
+                              decoration: InputDecoration(
+                                prefixIcon: const Icon(Icons.search),
+                                hintText: 'Search for the pets',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(30)),
+                              ),
+                              onChanged: _onSearchChanged,
                             ),
-                            onChanged: _onSearchChanged,
                           ),
                         ),
                         // Filter button hidden until the filter dialog exists.
                       ],
                     ),
                     const SizedBox(height: 16),
-                    TabBar(
-                      onTap: _onTabChanged,
-                      labelColor: Colors.purple,
-                      unselectedLabelColor: Colors.grey,
-                      indicatorColor: Colors.purple,
-                      tabs: const [
-                        Tab(text: 'All Pets'),
-                        Tab(text: 'Favorites'),
-                      ],
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: readableWidth),
+                      child: TabBar(
+                        onTap: _onTabChanged,
+                        labelColor: Colors.purple,
+                        unselectedLabelColor: Colors.grey,
+                        indicatorColor: Colors.purple,
+                        tabs: const [
+                          Tab(text: 'All Pets'),
+                          Tab(text: 'Favorites'),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Text(_petsLabel, style: Theme.of(context).textTheme.titleMedium),
@@ -308,7 +315,7 @@ class _BuyerDashboardScreenState extends State<BuyerDashboardScreen> {
                                   ),
                                   onRetry: _loadFailed ? _initializeDashboard : null,
                                 )
-                              : ListView.builder(
+                              : PetCardList(
                                   itemCount: _pets.length,
                                   itemBuilder: (context, index) {
                                     final pet = _pets[index];

@@ -12,6 +12,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../account_deletion.dart';
+import '../adaptive_layout.dart';
 import '../legal_links.dart';
 import 'home_screen.dart';
 import '../../theme_service.dart';
@@ -285,128 +286,130 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
             Text(_userName ?? '', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
             // 'My Adoptions' button hidden until that screen exists.
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // About Section
-                  Card(
-                    color: Theme.of(context).colorScheme.surface,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Form(
-                        key: _aboutFormKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text('About', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Theme.of(context).colorScheme.primary)),
-                                IconButton(
-                                  icon: const Icon(Icons.edit),
-                                  color: Theme.of(context).colorScheme.primary,
-                                  onPressed: _toggleAboutEditMode,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            _aboutEditMode
-                                ? Column(
-                                    children: [
-                                      TextFormField(
-                                        initialValue: _userName,
-                                        decoration: const InputDecoration(labelText: 'Name'),
-                                        onSaved: (v) => _userName = v,
-                                        validator: (v) => v == null || v.isEmpty ? 'Required' : null,
-                                      ),
-                                      TextFormField(
-                                        initialValue: _userEmail,
-                                        decoration: const InputDecoration(labelText: 'Email'),
-                                        onSaved: (v) => _userEmail = v,
-                                        validator: (v) => v == null || v.isEmpty ? 'Required' : null,
-                                      ),
-                                      TextFormField(
-                                        initialValue: _userPhone,
-                                        decoration: const InputDecoration(labelText: 'Phone (optional)'),
-                                        onSaved: (v) => _userPhone = v,
-                                      ),
-                                      TextFormField(
-                                        initialValue: _userAddress,
-                                        decoration: const InputDecoration(labelText: 'Address (optional)'),
-                                        onSaved: (v) => _userAddress = v,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Theme.of(context).colorScheme.primary,
-                                          foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                                        ),
-                                        onPressed: _saveAboutInfo,
-                                        child: const Text('Save'),
-                                      ),
-                                    ],
-                                  )
-                                : Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text('Name: ${_userName ?? ''}'),
-                                      Text('Email: ${_userEmail ?? ''}'),
-                                      Text('Phone: ${_userPhone ?? ''}'),
-                                      Text('Address: ${_userAddress ?? ''}'),
-                                    ],
+            ReadableWidth(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // About Section
+                    Card(
+                      color: Theme.of(context).colorScheme.surface,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Form(
+                          key: _aboutFormKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('About', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Theme.of(context).colorScheme.primary)),
+                                  IconButton(
+                                    icon: const Icon(Icons.edit),
+                                    color: Theme.of(context).colorScheme.primary,
+                                    onPressed: _toggleAboutEditMode,
                                   ),
-                          ],
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              _aboutEditMode
+                                  ? Column(
+                                      children: [
+                                        TextFormField(
+                                          initialValue: _userName,
+                                          decoration: const InputDecoration(labelText: 'Name'),
+                                          onSaved: (v) => _userName = v,
+                                          validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                                        ),
+                                        TextFormField(
+                                          initialValue: _userEmail,
+                                          decoration: const InputDecoration(labelText: 'Email'),
+                                          onSaved: (v) => _userEmail = v,
+                                          validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                                        ),
+                                        TextFormField(
+                                          initialValue: _userPhone,
+                                          decoration: const InputDecoration(labelText: 'Phone (optional)'),
+                                          onSaved: (v) => _userPhone = v,
+                                        ),
+                                        TextFormField(
+                                          initialValue: _userAddress,
+                                          decoration: const InputDecoration(labelText: 'Address (optional)'),
+                                          onSaved: (v) => _userAddress = v,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Theme.of(context).colorScheme.primary,
+                                            foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                                          ),
+                                          onPressed: _saveAboutInfo,
+                                          child: const Text('Save'),
+                                        ),
+                                      ],
+                                    )
+                                  : Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('Name: ${_userName ?? ''}'),
+                                        Text('Email: ${_userEmail ?? ''}'),
+                                        Text('Phone: ${_userPhone ?? ''}'),
+                                        Text('Address: ${_userAddress ?? ''}'),
+                                      ],
+                                    ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Pet preferences are hidden: nothing in the app uses them yet (the website does).
-                  Card(
-                    color: Theme.of(context).colorScheme.surface,
-                    child: Column(
-                      children: [
-                        ListTile(
-                          leading: const Icon(Icons.privacy_tip_outlined),
-                          title: const Text('Privacy Policy'),
-                          trailing: const Icon(Icons.open_in_new, size: 18),
-                          onTap: () => openLegalLink(context, privacyPolicyUrl),
-                        ),
-                        const Divider(height: 1),
-                        ListTile(
-                          leading: const Icon(Icons.description_outlined),
-                          title: const Text('Terms and Conditions'),
-                          trailing: const Icon(Icons.open_in_new, size: 18),
-                          onTap: () => openLegalLink(context, termsUrl),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Danger Zone: account deletion (required for App Store Guideline 5.1.1(v))
-                  Card(
-                    color: Theme.of(context).colorScheme.surface,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
+                    const SizedBox(height: 16),
+                    // Pet preferences are hidden: nothing in the app uses them yet (the website does).
+                    Card(
+                      color: Theme.of(context).colorScheme.surface,
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Danger Zone', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.red)),
-                          const SizedBox(height: 8),
-                          const Text(accountDeletionText),
-                          const SizedBox(height: 8),
-                          OutlinedButton(
-                            style: OutlinedButton.styleFrom(foregroundColor: Colors.red, side: const BorderSide(color: Colors.red)),
-                            onPressed: _confirmAndDeleteAccount,
-                            child: const Text('Delete Account'),
+                          ListTile(
+                            leading: const Icon(Icons.privacy_tip_outlined),
+                            title: const Text('Privacy Policy'),
+                            trailing: const Icon(Icons.open_in_new, size: 18),
+                            onTap: () => openLegalLink(context, privacyPolicyUrl),
+                          ),
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(Icons.description_outlined),
+                            title: const Text('Terms and Conditions'),
+                            trailing: const Icon(Icons.open_in_new, size: 18),
+                            onTap: () => openLegalLink(context, termsUrl),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    // Danger Zone: account deletion (required for App Store Guideline 5.1.1(v))
+                    Card(
+                      color: Theme.of(context).colorScheme.surface,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Danger Zone', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.red)),
+                            const SizedBox(height: 8),
+                            const Text(accountDeletionText),
+                            const SizedBox(height: 8),
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(foregroundColor: Colors.red, side: const BorderSide(color: Colors.red)),
+                              onPressed: _confirmAndDeleteAccount,
+                              child: const Text('Delete Account'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

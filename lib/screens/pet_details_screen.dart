@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../adaptive_layout.dart';
 import '../adoption_request_service.dart';
 import '../auth_guard.dart';
 import '../block_service.dart';
@@ -26,9 +27,10 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
   bool _sendingRequest = false;
   late bool _isFavorite = widget.isFavorite;
   bool _savingFavorite = false;
-  bool _isZoomModalOpen = false;
+  // The key and the controller keep the current photo when the page changes between its two layouts.
+  final _photosKey = GlobalKey();
+  final _photoController = PageController();
   int _currentIndex = 0;
-  String? _zoomPhoto;
   String? _sellerName;
   String? _sellerId;
   double? _sellerRating;
@@ -39,6 +41,12 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
     super.initState();
     _fetchSellerInfo();
     _checkExistingRequest();
+  }
+
+  @override
+  void dispose() {
+    _photoController.dispose();
+    super.dispose();
   }
 
   /// Shows "Request sent" instead of the button when the adopter already has an open request for this pet.
@@ -77,17 +85,28 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
   }
 
   void _openZoomModal(String photo) {
-    setState(() {
-      _zoomPhoto = photo;
-      _isZoomModalOpen = true;
-    });
-  }
-
-  void _closeZoomModal() {
-    setState(() {
-      _isZoomModalOpen = false;
-      _zoomPhoto = null;
-    });
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(16),
+        constraints: const BoxConstraints(minWidth: 280),
+        child: Stack(
+          alignment: Alignment.topRight,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.network(photo, fit: BoxFit.contain),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, color: Colors.white, size: 32),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _requestToAdopt() async {
@@ -279,12 +298,12 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     if (fee == null) {
-      return Row(
+      return Wrap(
+        spacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (pet.saleOrAdoptionStatus != null && pet.saleOrAdoptionStatus!.isNotEmpty) ...[
+          if (pet.saleOrAdoptionStatus != null && pet.saleOrAdoptionStatus!.isNotEmpty)
             Text(pet.saleOrAdoptionStatus!, style: TextStyle(fontWeight: FontWeight.bold, color: secondaryColor)),
-            const SizedBox(width: 10),
-          ],
           Text(
             pet.price > 0 ? '₹${pet.price.toStringAsFixed(0)}' : 'Free',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryColor),
@@ -297,10 +316,11 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          spacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(statusLabel, style: TextStyle(fontWeight: FontWeight.bold, color: secondaryColor)),
-            const SizedBox(width: 10),
             Text(
               fee.giverTotal == 0 ? 'Free' : '₹${fee.giverTotal.toStringAsFixed(0)}',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryColor),
@@ -316,6 +336,145 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
           const SizedBox(height: 4),
           Text('Total Fee: ₹${fee.giverTotal.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold)),
         ],
+      ],
+    );
+  }
+
+  Widget _buildPhotos(PetModel pet, {required double height}) {
+    return SizedBox(
+      key: _photosKey,
+      height: height,
+      child: Stack(
+        children: [
+          PageView.builder(
+            itemCount: pet.photos!.length,
+            controller: _photoController,
+            onPageChanged: (i) => setState(() => _currentIndex = i),
+            itemBuilder: (context, i) {
+              final photo = pet.photos![i];
+              return GestureDetector(
+                onTap: () => _openZoomModal(photo),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.network(photo, fit: BoxFit.cover, width: double.infinity, height: 200),
+                ),
+              );
+            },
+          ),
+          if (pet.photos!.length > 1)
+            Positioned(
+              left: 0,
+              top: height / 2 - 20,
+              child: IconButton(
+                icon: const Icon(Icons.chevron_left, size: 32),
+                onPressed: () {
+                  _photoController.jumpToPage((_currentIndex == 0) ? pet.photos!.length - 1 : _currentIndex - 1);
+                },
+              ),
+            ),
+          if (pet.photos!.length > 1)
+            Positioned(
+              right: 0,
+              top: height / 2 - 20,
+              child: IconButton(
+                icon: const Icon(Icons.chevron_right, size: 32),
+                onPressed: () {
+                  _photoController.jumpToPage((_currentIndex == pet.photos!.length - 1) ? 0 : _currentIndex + 1);
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetails(PetModel pet) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(pet.name ?? '', style: Theme.of(context).textTheme.headlineSmall),
+        if (pet.breed != null) Text(pet.breed!, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Text(pet.description ?? '', style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            if (_loadingSeller)
+              const CircularProgressIndicator(strokeWidth: 2)
+            else if (_sellerName != null)
+              Flexible(
+                child: Text('Pet Giver: $_sellerName',
+                    style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        // Guests see the public projection, which has no fee fields: do not show "Free".
+        if (FirebaseAuth.instance.currentUser != null) _buildAdoptionFeeSection(pet),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 16,
+          children: [
+            if (pet.category != null)
+              Text('Category: ${pet.category!}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.gender != null)
+              Text('Gender: ${pet.gender!}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Icon(Icons.info_outline, size: 18, color: Theme.of(context).colorScheme.secondary),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text('One pet per adoption request', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 16,
+          runSpacing: 8,
+          children: [
+            _buildRequestButton(),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                backgroundColor: Theme.of(context).colorScheme.surface,
+              ),
+              onPressed: _savingFavorite ? null : _toggleFavorite,
+              child: Text(_isFavorite ? 'Remove from saved' : 'Save for Home'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Text('PET DETAILS', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Theme.of(context).colorScheme.primary)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 16,
+          runSpacing: 8,
+          children: [
+            if (pet.age != null) Text('Age: ${pet.age}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.category != null) Text('Category: ${pet.category}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.breed != null) Text('Breed: ${pet.breed}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.gender != null) Text('Gender: ${pet.gender}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.color != null) Text('Color: ${pet.color}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.size != null) Text('Size: ${pet.size}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.weightValue != null && pet.weightUnit != null)
+              Text('Weight: ${pet.weightValue} ${pet.weightUnit}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.temperament != null) Text('Temperament: ${pet.temperament}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.vaccinationStatus != null) Text('Vaccination: ${pet.vaccinationStatus}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.medicalHistory != null) Text('Medical History: ${pet.medicalHistory}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.microchipped != null) Text('Microchipped: ${pet.microchipped! ? 'Yes' : 'No'}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.goodWithKids != null) Text('Good With Kids: ${pet.goodWithKids! ? 'Yes' : 'No'}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.goodWithOtherPets != null) Text('Good With Other Pets: ${pet.goodWithOtherPets! ? 'Yes' : 'No'}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.spayedNeutered != null) Text('Spayed/Neutered: ${pet.spayedNeutered! ? 'Yes' : 'No'}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+            if (pet.description != null) Text('Description: ${pet.description}', style: Theme.of(context).textTheme.bodyMedium),
+          ],
+        ),
+        // Note: Pet Relocation (pin-code estimate/service areas) and Breed Wikipedia info
+        // exist on the web app's pet details page but require new service integrations
+        // not yet built in this app — out of scope for this pass.
       ],
     );
   }
@@ -348,177 +507,36 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Carousel
-              if (pet.photos != null && pet.photos!.isNotEmpty)
-                SizedBox(
-                  height: 220,
-                  child: Stack(
-                    children: [
-                      PageView.builder(
-                        itemCount: pet.photos!.length,
-                        controller: PageController(initialPage: _currentIndex),
-                        onPageChanged: (i) => setState(() => _currentIndex = i),
-                        itemBuilder: (context, i) {
-                          final photo = pet.photos![i];
-                          return GestureDetector(
-                            onTap: () => _openZoomModal(photo),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: Image.network(photo, fit: BoxFit.cover, width: double.infinity, height: 200),
-                            ),
-                          );
-                        },
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final hasPhotos = pet.photos != null && pet.photos!.isNotEmpty;
+          final sideBySide = hasPhotos && constraints.maxWidth >= sideBySideWidth;
+          return SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: sideBySide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 24,
+                      children: [
+                        // A square photo: half of the width without the padding and the gap.
+                        Expanded(child: _buildPhotos(pet, height: (constraints.maxWidth - 56) / 2)),
+                        Expanded(child: _buildDetails(pet)),
+                      ],
+                    )
+                  : ReadableWidth(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (hasPhotos) _buildPhotos(pet, height: 220),
+                          const SizedBox(height: 16),
+                          _buildDetails(pet),
+                        ],
                       ),
-                      if (pet.photos!.length > 1)
-                        Positioned(
-                          left: 0,
-                          top: 90,
-                          child: IconButton(
-                            icon: const Icon(Icons.chevron_left, size: 32),
-                            onPressed: () {
-                              setState(() {
-                                _currentIndex = (_currentIndex == 0) ? pet.photos!.length - 1 : _currentIndex - 1;
-                              });
-                            },
-                          ),
-                        ),
-                      if (pet.photos!.length > 1)
-                        Positioned(
-                          right: 0,
-                          top: 90,
-                          child: IconButton(
-                            icon: const Icon(Icons.chevron_right, size: 32),
-                            onPressed: () {
-                              setState(() {
-                                _currentIndex = (_currentIndex == pet.photos!.length - 1) ? 0 : _currentIndex + 1;
-                              });
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 16),
-              Text(pet.name ?? '', style: Theme.of(context).textTheme.headlineSmall),
-              if (pet.breed != null) Text(pet.breed!, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Text(pet.description ?? '', style: Theme.of(context).textTheme.bodyMedium),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  if (_loadingSeller)
-                    const CircularProgressIndicator(strokeWidth: 2)
-                  else if (_sellerName != null)
-                    Text('Pet Giver: $_sellerName', style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // Guests see the public projection, which has no fee fields: do not show "Free".
-              if (FirebaseAuth.instance.currentUser != null) _buildAdoptionFeeSection(pet),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  if (pet.category != null)
-                    Text('Category: ${pet.category!}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.gender != null) ...[
-                    const SizedBox(width: 16),
-                    Text('Gender: ${pet.gender!}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Icon(Icons.info_outline, size: 18, color: Theme.of(context).colorScheme.secondary),
-                  const SizedBox(width: 8),
-                  Text('One pet per adoption request', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 16,
-                runSpacing: 8,
-                children: [
-                  _buildRequestButton(),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: Theme.of(context).colorScheme.primary),
-                      backgroundColor: Theme.of(context).colorScheme.surface,
                     ),
-                    onPressed: _savingFavorite ? null : _toggleFavorite,
-                    child: Text(_isFavorite ? 'Remove from saved' : 'Save for Home'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Text('PET DETAILS', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Theme.of(context).colorScheme.primary)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 16,
-                runSpacing: 8,
-                children: [
-                  if (pet.age != null) Text('Age: ${pet.age}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.category != null) Text('Category: ${pet.category}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.breed != null) Text('Breed: ${pet.breed}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.gender != null) Text('Gender: ${pet.gender}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.color != null) Text('Color: ${pet.color}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.size != null) Text('Size: ${pet.size}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.weightValue != null && pet.weightUnit != null)
-                    Text('Weight: ${pet.weightValue} ${pet.weightUnit}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.temperament != null) Text('Temperament: ${pet.temperament}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.vaccinationStatus != null) Text('Vaccination: ${pet.vaccinationStatus}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.medicalHistory != null) Text('Medical History: ${pet.medicalHistory}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.microchipped != null) Text('Microchipped: ${pet.microchipped! ? 'Yes' : 'No'}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.goodWithKids != null) Text('Good With Kids: ${pet.goodWithKids! ? 'Yes' : 'No'}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.goodWithOtherPets != null) Text('Good With Other Pets: ${pet.goodWithOtherPets! ? 'Yes' : 'No'}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.spayedNeutered != null) Text('Spayed/Neutered: ${pet.spayedNeutered! ? 'Yes' : 'No'}', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-                  if (pet.description != null) Text('Description: ${pet.description}', style: Theme.of(context).textTheme.bodyMedium),
-                ],
-              ),
-              // Note: Pet Relocation (pin-code estimate/service areas) and Breed Wikipedia info
-              // exist on the web app's pet details page but require new service integrations
-              // not yet built in this app — out of scope for this pass.
-              if (_isZoomModalOpen && _zoomPhoto != null)
-                Builder(
-                  builder: (context) {
-                    Future.microtask(() {
-                      showDialog(
-                        context: context,
-                        barrierDismissible: true,
-                        builder: (context) => Dialog(
-                          backgroundColor: Colors.transparent,
-                          insetPadding: const EdgeInsets.all(16),
-                          child: Stack(
-                            alignment: Alignment.topRight,
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(16),
-                                child: Image.network(_zoomPhoto!, fit: BoxFit.contain),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.close, color: Colors.white, size: 32),
-                                onPressed: () {
-                                  _closeZoomModal();
-                                  Navigator.of(context).pop();
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    });
-                    return const SizedBox.shrink();
-                  },
-                ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

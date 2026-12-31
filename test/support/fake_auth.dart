@@ -3,11 +3,13 @@ import 'package:firebase_auth_platform_interface/firebase_auth_platform_interfac
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 
-/// Signed-out Firebase Auth for widget tests: no network, no native code.
+/// Firebase Auth for widget tests, signed out unless [user] is set: no network, no native code.
 class FakeAuth extends FirebaseAuthPlatform {
   FakeAuth() : super();
 
   final List<String> createdAccounts = [];
+
+  UserPlatform? user;
 
   /// When set, creating an account fails with this error.
   FirebaseAuthException? createError;
@@ -19,7 +21,7 @@ class FakeAuth extends FirebaseAuthPlatform {
   FirebaseAuthPlatform setInitialValues({dynamic currentUser, String? languageCode}) => this;
 
   @override
-  UserPlatform? get currentUser => null;
+  UserPlatform? get currentUser => user;
 
   @override
   Future<UserCredentialPlatform> createUserWithEmailAndPassword(String email, String password) async {
@@ -32,6 +34,22 @@ class FakeAuth extends FirebaseAuthPlatform {
 
 class FakeCredential extends UserCredentialPlatform {
   FakeCredential(FirebaseAuthPlatform auth) : super(auth: auth);
+}
+
+class _FakeMultiFactor extends MultiFactorPlatform {
+  _FakeMultiFactor(super.auth);
+}
+
+class FakeUser extends UserPlatform {
+  FakeUser(FirebaseAuthPlatform auth)
+      : super(
+          auth,
+          _FakeMultiFactor(auth),
+          InternalUserDetails(
+            userInfo: InternalUserInfo(uid: 'adopter', isAnonymous: false, isEmailVerified: true),
+            providerData: [],
+          ),
+        );
 }
 
 /// Sets up Firebase for a widget test and returns the auth to control it with.

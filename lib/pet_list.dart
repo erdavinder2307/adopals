@@ -46,16 +46,81 @@ class PetListMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(text, textAlign: TextAlign.center),
-          if (onRetry != null) ...[
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(text, textAlign: TextAlign.center),
+            if (onRetry != null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+            ],
           ],
-        ],
+        ),
       ),
+    );
+  }
+}
+
+/// A pet card needs about this much width; larger text needs more.
+const double _petCardWidth = 300;
+
+/// The pet cards: one column on a phone, more when [width] has room for them.
+int petColumns(double width, TextScaler textScaler) {
+  final scale = textScaler.scale(16) / 16;
+  return (width / (_petCardWidth * (scale > 1 ? scale : 1))).floor().clamp(1, 6);
+}
+
+/// Scrolling pet cards in [petColumns] columns.
+class PetCardList extends StatefulWidget {
+  const PetCardList({super.key, required this.itemCount, required this.itemBuilder});
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  State<PetCardList> createState() => _PetCardListState();
+}
+
+class _PetCardListState extends State<PetCardList> {
+  int? _columns;
+
+  /// The same pets sit at another height when the number of columns changes (rotation, Split View): scroll there.
+  void _keepPlace(int columns) {
+    final oldColumns = _columns;
+    _columns = columns;
+    if (oldColumns == null || oldColumns == columns) return;
+    final controller = PrimaryScrollController.of(context);
+    if (!controller.hasClients) return;
+    final offset = controller.offset * oldColumns / columns;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !controller.hasClients) return;
+      controller.jumpTo(offset.clamp(0.0, controller.position.maxScrollExtent));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = petColumns(constraints.maxWidth, MediaQuery.textScalerOf(context));
+        _keepPlace(columns);
+        return ListView.builder(
+          primary: true,
+          itemCount: (widget.itemCount / columns).ceil(),
+          itemBuilder: (context, row) {
+            if (columns == 1) return widget.itemBuilder(context, row);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                for (var i = row * columns; i < (row + 1) * columns; i++)
+                  Expanded(child: i < widget.itemCount ? widget.itemBuilder(context, i) : const SizedBox.shrink()),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }
