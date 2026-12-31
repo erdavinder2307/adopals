@@ -383,6 +383,13 @@ class _BuyerProfileScreenState extends State<BuyerProfileScreen> {
                             trailing: const Icon(Icons.open_in_new, size: 18),
                             onTap: () => openLegalLink(context, termsUrl),
                           ),
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(Icons.help_outline),
+                            title: const Text('Help and contact'),
+                            trailing: const Icon(Icons.open_in_new, size: 18),
+                            onTap: () => openLegalLink(context, supportUrl),
+                          ),
                         ],
                       ),
                     ),

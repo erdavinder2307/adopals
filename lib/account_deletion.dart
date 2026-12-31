@@ -1,13 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
-/// Shown before the account is deleted and on the profile page. Records shared with other people can only be
-/// removed by the server, so the text says how to ask for that.
+/// Shown before the account is deleted and on the profile page. The app deletes the user's own records; the
+/// server removes the rest (chats, reviews, the name on adoption requests) when the account is gone.
 const String accountDeletionText =
-    'This permanently deletes your account, profile, saved addresses, favorites and the pets you listed. This cannot be undone. '
-    'Adoption requests, chat messages, notifications, reviews, feedback and '
-    'documents added to a listing stay. To have them removed too, '
-    'write to admin@solidevelectrosoft.com.';
+    'This permanently deletes your account, profile, saved addresses, favorites, the pets you listed, '
+    'your chats, reviews and feedback. This cannot be undone and can take a few minutes. '
+    'Adoption requests you sent stay on record for the pet giver, without your name, contact details and message.';
 
 /// Collections with one document per record that the user may delete, and the field that holds the user's id.
 /// A pet giver's listings go too: without an owner nobody would answer a request for them.

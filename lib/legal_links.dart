@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 const String privacyPolicyUrl = 'https://adopals.com/privacy-policy';
 const String termsUrl = 'https://adopals.com/terms-and-conditions';
+const String supportUrl = 'https://adopals.com/support';
 
 Future<void> openLegalLink(BuildContext context, String url) async {
   final messenger = ScaffoldMessenger.of(context);

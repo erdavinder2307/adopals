@@ -81,7 +81,7 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
     } catch (e) {
       // ignore
     }
-    setState(() => _loadingSeller = false);
+    if (mounted) setState(() => _loadingSeller = false);
   }
 
   void _openZoomModal(String photo) {
@@ -297,13 +297,15 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
     final secondaryColor = Theme.of(context).colorScheme.secondary;
     final primaryColor = Theme.of(context).colorScheme.primary;
 
+    // The website stores 'Sale' for an adoption with fees and shows it like this.
+    final statusLabel = pet.saleOrAdoptionStatus == 'Sale' ? 'Adoption (with Fees)' : 'Adoption';
+
     if (fee == null) {
       return Wrap(
         spacing: 10,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (pet.saleOrAdoptionStatus != null && pet.saleOrAdoptionStatus!.isNotEmpty)
-            Text(pet.saleOrAdoptionStatus!, style: TextStyle(fontWeight: FontWeight.bold, color: secondaryColor)),
+          Text(statusLabel, style: TextStyle(fontWeight: FontWeight.bold, color: secondaryColor)),
           Text(
             pet.price > 0 ? '₹${pet.price.toStringAsFixed(0)}' : 'Free',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryColor),
@@ -312,7 +314,6 @@ class _PetDetailsScreenState extends State<PetDetailsScreen> {
       );
     }
 
-    final statusLabel = pet.saleOrAdoptionStatus == 'Sale' ? 'Adoption (with Fees)' : 'Adoption';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

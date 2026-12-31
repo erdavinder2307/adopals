@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -105,15 +106,21 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       if (result.user != null) await ensureUserDoc(result.user!);
       await _handleRememberMe();
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const BuyerDashboardScreen()));
+      if (mounted) {
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const BuyerDashboardScreen()));
+      }
     } on FirebaseAuthException catch (e) {
-      setState(() {
-        _errorMessage = e.message;
-      });
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.message;
+        });
+      }
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -177,13 +184,25 @@ class _LoginScreenState extends State<LoginScreen> {
         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const BuyerDashboardScreen()));
       }
     } on FirebaseAuthException catch (e) {
-      setState(() {
-        _errorMessage = e.message;
-      });
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.message;
+        });
+      }
+    } on PlatformException catch (e) {
+      // Google's own sign-in window reports its errors this way, for example without a connection.
+      debugPrint('Google sign-in failed: $e');
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Google sign-in did not work. Please check your connection and try again.';
+        });
+      }
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -274,8 +293,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Purple text is too dark to read on the dark page.
+    final accent = dark ? Colors.purple.shade200 : Colors.purple;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: dark ? null : Colors.white,
       body: Stack(
         children: [
           Padding(
@@ -327,7 +349,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               // Logo
-                              Image.asset('assets/images/logo-v10.png', height: 100,color: Colors.purple),
+                              Image.asset('assets/images/logo-v10.png', height: 100, color: accent),
                               const SizedBox(height: 10),
                               Text(
                                 _isSignUp ? "Create your Account" : "Let's dive Into your Account",
@@ -441,14 +463,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                   const Text('By continuing you agree to our '),
                                   InkWell(
                                     onTap: () => openLegalLink(context, termsUrl),
-                                    child: const Text('Terms',
-                                        style: TextStyle(color: Colors.purple, decoration: TextDecoration.underline)),
+                                    child: Text('Terms',
+                                        style: TextStyle(color: accent, decoration: TextDecoration.underline)),
                                   ),
                                   const Text(' and '),
                                   InkWell(
                                     onTap: () => openLegalLink(context, privacyPolicyUrl),
-                                    child: const Text('Privacy Policy',
-                                        style: TextStyle(color: Colors.purple, decoration: TextDecoration.underline)),
+                                    child: Text('Privacy Policy',
+                                        style: TextStyle(color: accent, decoration: TextDecoration.underline)),
                                   ),
                                 ],
                               ),
@@ -486,7 +508,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               const SizedBox(height: 10),
                               // Divider
-                              const Divider(color: Colors.black),
+                              Divider(color: dark ? Colors.white54 : Colors.black),
                               const SizedBox(height: 10),
                               // Google Sign In Button
                               SizedBox(
@@ -512,7 +534,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   height: 50,
                                   child: SignInWithAppleButton(
                                     onPressed: _isLoading ? () {} : _signInWithApple,
-                                    style: SignInWithAppleButtonStyle.black,
+                                    style: dark ? SignInWithAppleButtonStyle.white : SignInWithAppleButtonStyle.black,
                                     borderRadius: BorderRadius.circular(30.0),
                                   ),
                                 ),
@@ -524,7 +546,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(_isSignUp ? "Already have an account?" : "Don't have an account?",
-                                      style: const TextStyle(color: Colors.grey)),
+                                      style: TextStyle(color: dark ? Colors.white70 : Colors.grey)),
                                   TextButton(
                                     onPressed: _isLoading ? null : _toggleSignUp,
                                     child: Text(_isSignUp ? "Sign In" : "Sign Up"),
@@ -554,8 +576,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                           context,
                                           MaterialPageRoute(builder: (context) => const BuyerDashboardScreen()),
                                         ),
-                                icon: const Icon(Icons.pets, color: Colors.purple),
-                                label: const Text('Browse pets as guest', style: TextStyle(color: Colors.purple)),
+                                icon: Icon(Icons.pets, color: accent),
+                                label: Text('Browse pets as guest', style: TextStyle(color: accent)),
                               ),
                             ],
                           ),
