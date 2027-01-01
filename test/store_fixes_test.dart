@@ -92,6 +92,54 @@ void main() {
       }
     }
 
+    for (final entry in ThemeService.themes) {
+      for (final theme in ['${entry['value']}', '${entry['value']}-dark']) {
+        final dark = theme.endsWith('-dark');
+
+        testWidgets('$theme: the status bar icons stand out from the page', (tester) async {
+          // The page before it, like the pet list, leaves icons that do not suit this page.
+          await open(
+              tester,
+              Scaffold(
+                appBar: AppBar(systemOverlayStyle: dark ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light),
+              ),
+              theme: theme);
+          tester
+              .state<NavigatorState>(find.byType(Navigator))
+              .push(MaterialPageRoute<void>(builder: (_) => const LoginScreen()));
+          await tester.pumpAndSettle();
+          final style = SystemChrome.latestStyle!;
+          // iOS reads the brightness of the bar, Android the brightness of the icons.
+          expect(style.statusBarBrightness, dark ? Brightness.dark : Brightness.light);
+          expect(style.statusBarIconBrightness, dark ? Brightness.light : Brightness.dark);
+        });
+
+        testWidgets('$theme: "Send Reset Link" looks like the sign-in button', (tester) async {
+          await open(tester, const LoginScreen(), theme: theme);
+          await tester.tap(find.text('Forgot Password?'));
+          await tester.pumpAndSettle();
+          final button = find.widgetWithText(ElevatedButton, 'Send Reset Link');
+          final fill = tester
+              .widget<Material>(find.descendant(of: button, matching: find.byType(Material)).first)
+              .color!;
+          final text = tester.widget<RichText>(find.descendant(of: button, matching: find.byType(RichText)).first);
+          expect(fill, Colors.purple);
+          expect(contrast(text.text.style!.color!, fill), greaterThanOrEqualTo(4.5));
+        });
+
+        testWidgets('$theme: the label of the box in use can be read', (tester) async {
+          await open(tester, const LoginScreen(), theme: theme);
+          await tester.tap(find.widgetWithText(TextFormField, 'Password'));
+          await tester.pumpAndSettle();
+          final page = tester.widget<Material>(
+              find.descendant(of: find.byType(Scaffold), matching: find.byType(Material)).first);
+          final label = tester.widget<RichText>(
+              find.descendant(of: find.text('Password'), matching: find.byType(RichText), matchRoot: true).first);
+          expect(contrast(label.text.style!.color!, page.color!), greaterThanOrEqualTo(4.5));
+        });
+      }
+    }
+
     testWidgets('a Google sign-in without a connection says so', (tester) async {
       GoogleSignInPlatform.instance = NoConnectionGoogleSignIn();
       await open(tester, const LoginScreen());

@@ -4,7 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/services.dart' show PlatformException, SystemUiOverlayStyle;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -294,6 +294,14 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // Without an app bar nothing else sets the status bar icons for this page.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: _buildPage(dark),
+    );
+  }
+
+  Widget _buildPage(bool dark) {
     // Purple text is too dark to read on the dark page.
     final accent = dark ? Colors.purple.shade200 : Colors.purple;
     return Scaffold(
@@ -325,6 +333,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               Text(_forgotPasswordMessage!, style: TextStyle(color: _forgotPasswordMessage == 'Reset link sent! Check your email.' ? Colors.green : Colors.red)),
                             const SizedBox(height: 10),
                             ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.purple,
+                                foregroundColor: Colors.white,
+                              ),
                               onPressed: _isLoading ? null : _sendPasswordResetEmail,
                               child: _isLoading
                                   ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))

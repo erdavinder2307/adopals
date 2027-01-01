@@ -58,10 +58,20 @@ class ThemeService extends ChangeNotifier {
       );
     } else {
       final textColor = _readableOnWhite(Color(primaryColor));
+      final colorScheme = ColorScheme.fromSwatch(primarySwatch: _materialColorFrom(primaryColor))
+          .copyWith(secondary: Color(accentColor));
       return ThemeData(
         dialogTheme: _dialogTheme,
         primaryColor: Color(primaryColor),
-        colorScheme: ColorScheme.fromSwatch(primarySwatch: _materialColorFrom(primaryColor)).copyWith(secondary: Color(accentColor)),
+        colorScheme: colorScheme,
+        inputDecorationTheme: InputDecorationThemeData(
+          floatingLabelStyle: WidgetStateTextStyle.resolveWith((states) => TextStyle(
+              color: states.contains(WidgetState.error)
+                  ? colorScheme.error
+                  : states.contains(WidgetState.focused)
+                      ? textColor
+                      : colorScheme.onSurfaceVariant)),
+        ),
         textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: textColor)),
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(foregroundColor: textColor)),
       );
