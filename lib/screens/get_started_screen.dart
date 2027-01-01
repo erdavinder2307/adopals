@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../adaptive_layout.dart';
+
 class GetStartedScreen extends StatefulWidget {
   final VoidCallback onContinue;
   const GetStartedScreen({super.key, required this.onContinue});
@@ -15,20 +17,20 @@ class _GetStartedScreenState extends State<GetStartedScreen> {
   final List<_OnboardingPageData> _pages = [
     _OnboardingPageData(
       image: 'assets/images/logo-v10.png',
-      title: 'Welcome to AdoPals!',
-      description: 'Find your furry, feathery, or scaly friend. Discover, adopt, and connect with loving pets and responsible Pet Givers. Your new family member is just a tap away!',
+      title: 'Welcome to Adopals!',
+      description: 'Find your furry, feathery, or scaly friend. Discover pets that need a home, listed by their Pet Givers.',
       iconBg: Colors.purple,
     ),
     _OnboardingPageData(
       image: 'assets/images/get-started-2.png',
       title: 'Adopt a Pet',
-      description: 'Browse a wide variety of pets available for adoption. Save your favorites and revisit them anytime.',
+      description: 'Browse pets listed for adoption. Save your favorites and revisit them anytime.',
       iconBg: null,
     ),
     _OnboardingPageData(
       image: 'assets/images/get-started-3.png',
-      title: 'Connect & Chat',
-      description: 'Chat with Pet Givers, ask questions, and make informed decisions. Your perfect companion is waiting!',
+      title: 'Ask to Adopt',
+      description: 'Send an adoption request with a message to the Pet Giver. They contact you about the next steps.',
       iconBg: null,
     ),
   ];
@@ -74,34 +76,37 @@ class _GetStartedScreenState extends State<GetStartedScreen> {
                   final page = _pages[i];
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Spacer(),
-                        page.iconBg != null
-                            ? Container(
-                                decoration: BoxDecoration(
-                                  color: page.iconBg,
-                                  shape: BoxShape.circle,
-                                ),
-                                padding: const EdgeInsets.all(24),
-                                child: Image.asset(page.image, height: 80),
-                              )
-                            : Image.asset(page.image, height: 240, fit: BoxFit.contain),
-                        const SizedBox(height: 24),
-                        Text(
-                          page.title,
-                          style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: Colors.purple),
-                          textAlign: TextAlign.center,
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: ReadableWidth(
+                          child: Column(
+                            children: [
+                              page.iconBg != null
+                                  ? Container(
+                                      decoration: BoxDecoration(
+                                        color: page.iconBg,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      padding: const EdgeInsets.all(24),
+                                      child: Image.asset(page.image, height: 80),
+                                    )
+                                  : Image.asset(page.image, height: 240, fit: BoxFit.contain),
+                              const SizedBox(height: 24),
+                              Text(
+                                page.title,
+                                style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: Colors.purple),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                page.description,
+                                style: theme.textTheme.bodyLarge,
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          page.description,
-                          style: theme.textTheme.bodyLarge,
-                          textAlign: TextAlign.center,
-                        ),
-                        const Spacer(),
-                      ],
+                      ),
                     ),
                   );
                 },
@@ -122,38 +127,47 @@ class _GetStartedScreenState extends State<GetStartedScreen> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16),
-              child: Row(
-                children: [
-                  if (_currentPage > 0)
-                    TextButton(
-                      onPressed: _onPrevious,
-                      child: const Text('Previous'),
-                    )
-                  else
-                    const SizedBox(width: 80),
-                  const Spacer(),
-                  if (_currentPage < _pages.length - 1)
-                    TextButton(
-                      onPressed: _onSkip,
-                      child: const Text('Skip'),
+              child: ReadableWidth(
+                // Wraps when large text leaves no room for all the buttons in one row.
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (_currentPage > 0)
+                      TextButton(
+                        onPressed: _onPrevious,
+                        child: const Text('Previous'),
+                      )
+                    else
+                      const SizedBox(width: 80),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_currentPage < _pages.length - 1)
+                          TextButton(
+                            onPressed: _onSkip,
+                            child: const Text('Skip'),
+                          ),
+                        if (_currentPage == _pages.length - 1)
+                          const SizedBox(width: 64),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 120,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.purple,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                            ),
+                            onPressed: _onNext,
+                            child: Text(_currentPage == _pages.length - 1 ? 'Get Started' : 'Next'),
+                          ),
+                        ),
+                      ],
                     ),
-                  if (_currentPage == _pages.length - 1)
-                    const SizedBox(width: 64),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 120,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.purple,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                      ),
-                      onPressed: _onNext,
-                      child: Text(_currentPage == _pages.length - 1 ? 'Get Started' : 'Next'),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             // Browsing pets does not need an account (App Review 5.1.1)

@@ -16,7 +16,7 @@ void main() {
     final themeService = ThemeService();
     await tester.pumpWidget(buildApp(themeService));
 
-    expect(find.text('Welcome to AdoPals!'), findsOneWidget);
+    expect(find.text('Welcome to Adopals!'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
     expect(find.text('Browse pets as guest'), findsOneWidget);
 
@@ -33,5 +33,19 @@ void main() {
 
     expect(find.text('Adopt a Pet'), findsOneWidget);
     expect(find.text('Previous'), findsOneWidget);
+  });
+
+  testWidgets('onboarding promises only what the app has: requests, no chat', (tester) async {
+    tester.view.physicalSize = const Size(1206, 2622); // iPhone, portrait
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(buildApp(ThemeService()));
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ask to Adopt'), findsOneWidget);
+    expect(find.textContaining('Chat'), findsNothing);
   });
 }

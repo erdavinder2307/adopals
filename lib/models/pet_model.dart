@@ -1,9 +1,37 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'pet_location.dart';
+
+/// The website stores dates as Firestore timestamps; older documents hold text.
+DateTime? _toDate(Object? value) => switch (value) {
+      Timestamp() => value.toDate(),
+      DateTime() => value,
+      String() => DateTime.tryParse(value),
+      _ => null,
+    };
+
+/// "3 years", "1 year", "5 months" or "Under 1 month"; null for a missing or future date.
+String? petAge(DateTime? dob, {DateTime? now}) {
+  if (dob == null) return null;
+  final today = now ?? DateTime.now();
+  if (dob.isAfter(today)) return null;
+  var months = (today.year - dob.year) * 12 + today.month - dob.month;
+  if (today.day < dob.day) months--;
+  if (months < 1) return 'Under 1 month';
+  if (months < 12) return months == 1 ? '1 month' : '$months months';
+  final years = months ~/ 12;
+  return years == 1 ? '1 year' : '$years years';
+}
 
 class AdoptionFeeBreakdown {
   final double careRecoveryFee;
   final double? vaccinationFee;
   final double? microchipFee;
+  final double? supportFee;
+  final double? foodAndCareFee;
+  final double? groomingFee;
+  final double? transportFee;
+  final double? paperworkFee;
   final double? otherFee;
   final double? platformFee;
   final double totalFee;
@@ -13,11 +41,39 @@ class AdoptionFeeBreakdown {
     required this.careRecoveryFee,
     this.vaccinationFee,
     this.microchipFee,
+    this.supportFee,
+    this.foodAndCareFee,
+    this.groomingFee,
+    this.transportFee,
+    this.paperworkFee,
     this.otherFee,
     this.platformFee,
     required this.totalFee,
     required this.isFree,
   });
+
+  /// The giver's own costs with the names the website shows, in its order (GIVER_FEE_FIELDS in pets-model.ts).
+  Map<String, double> get giverCosts => {
+        'Care & Recovery Fee': careRecoveryFee,
+        'Vaccination Fee': vaccinationFee ?? 0,
+        'Microchip Fee': microchipFee ?? 0,
+        'Support Fee': supportFee ?? 0,
+        'Food & Care Fee': foodAndCareFee ?? 0,
+        'Grooming Fee': groomingFee ?? 0,
+        'Transport Fee': transportFee ?? 0,
+        'Paperwork Fee': paperworkFee ?? 0,
+        'Other Fee': otherFee ?? 0,
+      };
+
+  /// What the adopter pays: the giver's own costs. Adopals takes no platform fee, but older listings still
+  /// hold one inside totalFee. Same rule as the website (adoptionFeeTotal in pets-model.ts).
+  double get giverTotal {
+    if (isFree) return 0;
+    final costs = giverCosts.values.fold<double>(0, (sum, cost) => sum + cost);
+    if (costs > 0) return (costs * 100).round() / 100;
+    final rest = totalFee - (platformFee ?? 0);
+    return rest > 0 ? rest : 0;
+  }
 
   factory AdoptionFeeBreakdown.fromMap(Map<String, dynamic> data) {
     double? toDouble(dynamic v) => v == null ? null : (v is num ? v.toDouble() : double.tryParse(v.toString()));
@@ -25,6 +81,11 @@ class AdoptionFeeBreakdown {
       careRecoveryFee: toDouble(data['careRecoveryFee']) ?? 0,
       vaccinationFee: toDouble(data['vaccinationFee']),
       microchipFee: toDouble(data['microchipFee']),
+      supportFee: toDouble(data['supportFee']),
+      foodAndCareFee: toDouble(data['foodAndCareFee']),
+      groomingFee: toDouble(data['groomingFee']),
+      transportFee: toDouble(data['transportFee']),
+      paperworkFee: toDouble(data['paperworkFee']),
       otherFee: toDouble(data['otherFee']),
       platformFee: toDouble(data['platformFee']),
       totalFee: toDouble(data['totalFee']) ?? 0,
@@ -175,22 +236,10 @@ class PetModel {
       deliveryStatus: data['deliveryStatus'],
       photos: (data['photos'] as List?)?.map((e) => e.toString()).toList(),
       thumbnails: (data['thumbnails'] as List?)?.map((e) => e.toString()).toList(),
-      createdAt: data['createdAt'] is DateTime
-          ? data['createdAt']
-          : (data['createdAt'] is String)
-              ? DateTime.tryParse(data['createdAt'])
-              : null,
-      updatedAt: data['updatedAt'] is DateTime
-          ? data['updatedAt']
-          : (data['updatedAt'] is String)
-              ? DateTime.tryParse(data['updatedAt'])
-              : null,
+      createdAt: _toDate(data['createdAt']),
+      updatedAt: _toDate(data['updatedAt']),
       isFavorite: favoritePetIds?.contains(id) ?? (data['isFavorite'] ?? false),
-      dob: data['dob'] is DateTime
-          ? data['dob']
-          : (data['dob'] is String)
-              ? DateTime.tryParse(data['dob'])
-              : null,
+      dob: _toDate(data['dob']),
       availabilityStatus: data['availabilityStatus'] ?? '',
       createdBy: data['createdBy'],
       isVerified: data['isVerified'],
@@ -258,15 +307,5 @@ class PetModel {
     return toJson();
   }
 
-  String? get age {
-    if (dob == null) return null;
-    final now = DateTime.now();
-    int years = now.year - dob!.year;
-    int months = now.month - dob!.month;
-    int days = now.day - dob!.day;
-    if (months < 0 || (months == 0 && days < 0)) {
-      years--;
-    }
-    return years >= 0 ? years.toString() : null;
-  }
+  String? get age => petAge(dob);
 }

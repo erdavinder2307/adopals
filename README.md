@@ -17,7 +17,7 @@ samples, guidance on mobile development, and a full API reference.
 
 ## Xcode Cloud
 
-Xcode Cloud builds the iPhone app and sends it to TestFlight, the same way SAIL and SolidTrack do. Davinder's
+Xcode Cloud builds the iPhone and iPad app and sends it to TestFlight, the same way SAIL and SolidTrack do. Davinder's
 merge is the only click before a TestFlight build. Only iOS is built in the cloud; Android is not part of this.
 
 ### What the script does

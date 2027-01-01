@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'adaptive_layout.dart';
+
 class ThemeService extends ChangeNotifier {
   static final List<Map<String, dynamic>> themes = [
     { 'value': 'default-theme', 'viewValue': 'Default', 'primaryColor': 0xffeb8ef5, 'accentColor': 0xff8a67f5 },
@@ -39,6 +41,9 @@ class ThemeService extends ChangeNotifier {
     }
   }
 
+  /// Without a limit a dialog with a long text is as wide as an iPad.
+  static const _dialogTheme = DialogThemeData(constraints: BoxConstraints(minWidth: 280, maxWidth: readableWidth));
+
   @visibleForTesting
   static ThemeData themeDataFor(String theme) {
     final themeMap = themes.firstWhere((t) => t['value'] == theme.replaceAll('-dark', ''), orElse: () => themes[0]);
@@ -47,14 +52,26 @@ class ThemeService extends ChangeNotifier {
     final bool isDark = theme.endsWith('-dark');
     if (isDark) {
       return ThemeData.dark().copyWith(
+        dialogTheme: _dialogTheme,
         primaryColor: Color(primaryColor),
         colorScheme: ColorScheme.dark().copyWith(secondary: Color(accentColor)),
       );
     } else {
       final textColor = _readableOnWhite(Color(primaryColor));
+      final colorScheme = ColorScheme.fromSwatch(primarySwatch: _materialColorFrom(primaryColor))
+          .copyWith(secondary: Color(accentColor));
       return ThemeData(
+        dialogTheme: _dialogTheme,
         primaryColor: Color(primaryColor),
-        colorScheme: ColorScheme.fromSwatch(primarySwatch: _materialColorFrom(primaryColor)).copyWith(secondary: Color(accentColor)),
+        colorScheme: colorScheme,
+        inputDecorationTheme: InputDecorationThemeData(
+          floatingLabelStyle: WidgetStateTextStyle.resolveWith((states) => TextStyle(
+              color: states.contains(WidgetState.error)
+                  ? colorScheme.error
+                  : states.contains(WidgetState.focused)
+                      ? textColor
+                      : colorScheme.onSurfaceVariant)),
+        ),
         textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: textColor)),
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(foregroundColor: textColor)),
       );
